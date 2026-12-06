@@ -1,0 +1,5 @@
+﻿**/bin/
+**/obj/
+**/.git/
+**/.git-backup/
+.vs/
