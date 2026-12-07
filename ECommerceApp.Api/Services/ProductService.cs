@@ -22,9 +22,7 @@ public class ProductService : IProductService
     public async Task<ProductDto?> GetProductByIdAsync(int productId, CancellationToken cancellationToken = default)
     {
         if (productId <= 0)
-        {
             return null;
-        }
 
         var product = await _productRepository.GetByIdWithCategoryAsync(productId, cancellationToken);
         return product is null ? null : MapToDto(product);
@@ -35,26 +33,18 @@ public class ProductService : IProductService
         ArgumentNullException.ThrowIfNull(dto);
 
         var trimmedName = dto.ProductName.Trim();
+
         if (string.IsNullOrWhiteSpace(trimmedName))
-        {
-            throw new ArgumentException("Product name is required.", nameof(dto));
-        }
+            throw new ArgumentException("Product name is required.");
 
         if (dto.Price <= 0)
-        {
-            throw new ArgumentException("Price must be greater than zero.", nameof(dto));
-        }
+            throw new ArgumentException("Price must be greater than zero.");
 
         if (dto.StockQuantity < 0)
-        {
-            throw new ArgumentException("Stock quantity cannot be negative.", nameof(dto));
-        }
+            throw new ArgumentException("Stock quantity cannot be negative.");
 
-        var categoryExists = await _productRepository.CategoryExistsAsync(dto.CategoryId, cancellationToken);
-        if (!categoryExists)
-        {
+        if (!await _productRepository.CategoryExistsAsync(dto.CategoryId, cancellationToken))
             throw new KeyNotFoundException($"Category with ID {dto.CategoryId} was not found.");
-        }
 
         var product = new Product
         {
@@ -67,6 +57,63 @@ public class ProductService : IProductService
 
         var created = await _productRepository.AddAsync(product, cancellationToken);
         return MapToDto(created);
+    }
+
+    public async Task<ProductDto?> UpdateProductAsync(
+        int productId,
+        UpdateProductDto dto,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(dto);
+
+        if (productId <= 0)
+            return null;
+
+        var product = await _productRepository.GetTrackedByIdAsync(productId, cancellationToken);
+
+        if (product is null)
+            return null;
+
+        var trimmedName = dto.ProductName.Trim();
+
+        if (string.IsNullOrWhiteSpace(trimmedName))
+            throw new ArgumentException("Product name is required.");
+
+        if (dto.Price <= 0)
+            throw new ArgumentException("Price must be greater than zero.");
+
+        if (dto.StockQuantity < 0)
+            throw new ArgumentException("Stock quantity cannot be negative.");
+
+        if (!await _productRepository.CategoryExistsAsync(dto.CategoryId, cancellationToken))
+            throw new KeyNotFoundException($"Category with ID {dto.CategoryId} was not found.");
+
+        product.CategoryId = dto.CategoryId;
+        product.ProductName = trimmedName;
+        product.Description = dto.Description.Trim();
+        product.Price = dto.Price;
+        product.StockQuantity = dto.StockQuantity;
+
+        await _productRepository.UpdateAsync(product, cancellationToken);
+
+        return await GetProductByIdAsync(productId, cancellationToken);
+    }
+
+    public async Task<bool> DeleteProductAsync(int productId, CancellationToken cancellationToken = default)
+    {
+        if (productId <= 0)
+            return false;
+
+        var product = await _productRepository.GetTrackedByIdAsync(productId, cancellationToken);
+
+        if (product is null)
+            return false;
+
+        if (await _productRepository.HasOrderItemsAsync(productId, cancellationToken))
+            throw new InvalidOperationException("This product cannot be deleted because it is associated with order items.");
+
+        await _productRepository.DeleteAsync(product, cancellationToken);
+        return true;
     }
 
     private static ProductDto MapToDto(Product product) => new()

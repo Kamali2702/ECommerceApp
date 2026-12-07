@@ -23,6 +23,15 @@ export interface CreateProductRequest {
   stockQuantity: number;
 }
 
+export interface UpdateProductRequest extends CreateProductRequest {}
+
+export interface CreateCategoryRequest {
+  categoryName: string;
+  description: string | null;
+}
+
+export interface UpdateCategoryRequest extends CreateCategoryRequest {}
+
 export interface HealthStatus {
   status: string;
   database: string;

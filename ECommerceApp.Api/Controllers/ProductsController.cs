@@ -48,4 +48,39 @@ public class ProductsController : ControllerBase
             return BadRequest(new { message = ex.Message });
         }
     }
+
+    [HttpPut("{id:int}")]
+    public async Task<ActionResult<ProductDto>> UpdateProduct(
+        int id,
+        [FromBody] UpdateProductDto dto,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var updated = await _productService.UpdateProductAsync(id, dto, cancellationToken);
+            return updated is null ? NotFound() : Ok(updated);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> DeleteProduct(int id, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var deleted = await _productService.DeleteProductAsync(id, cancellationToken);
+            return deleted ? NoContent() : NotFound();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+    }
 }

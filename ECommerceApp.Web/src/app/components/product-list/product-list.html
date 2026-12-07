@@ -7,12 +7,8 @@
       </p>
     </div>
 
-    <button
-      type="button"
-      class="refresh-btn"
-      [disabled]="isLoading()"
-      (click)="loadProducts()"
-    >
+    <button type="button" class="refresh-btn"
+      [disabled]="isLoading()" (click)="loadProducts()">
       {{ isLoading() ? 'Loading...' : 'Refresh Products' }}
     </button>
   </div>
@@ -28,21 +24,26 @@
     />
   </div>
 
-  @if (errorMessage()) {
-    <div class="error-banner" role="alert">
-      {{ errorMessage() }}
-    </div>
-  }
+  <app-shared-message
+    [message]="successMessage() ?? ''"
+    type="success"
+  />
+
+  <app-shared-message
+    [message]="errorMessage() ?? ''"
+    type="error"
+  />
 
   @if (isLoading()) {
     <p class="status-text">Loading catalog from .NET 10 Web API...</p>
-  } @else if (filteredProducts().length === 0 && !errorMessage()) {
+  } @else if (filteredProducts().length === 0) {
     <p class="status-text">No matching products found.</p>
   } @else {
     <div class="product-grid">
       @for (product of filteredProducts(); track product.productId) {
         <article
           class="product-card"
+          [appLowStock]="product.stockQuantity"
           [class.out-of-stock]="product.stockQuantity === 0"
           [class.selected]="selectedProduct()?.productId === product.productId"
         >
@@ -51,25 +52,70 @@
           <p class="description">{{ product.description }}</p>
 
           <div class="card-footer">
-            <strong class="price">₹{{ product.price | number: '1.2-2' }}</strong>
+            <strong class="price">?{{ product.price | number: '1.2-2' }}</strong>
             <span class="stock">
-              {{ product.stockQuantity > 0 ? product.stockQuantity + ' in stock' : 'Out of stock' }}
+              {{ product.stockQuantity }} � {{ product.stockQuantity | stockStatus }}
             </span>
           </div>
 
           <button type="button" class="select-btn" (click)="selectProduct(product)">
             Inspect Details
           </button>
+
+          <div class="product-actions">
+            <button type="button" (click)="editProduct(product)">Edit</button>
+            <button type="button" class="delete-btn" (click)="deleteProduct(product)">Delete</button>
+          </div>
         </article>
       }
     </div>
   }
 
+  @if (editingProductId() !== null) {
+    <section class="detail-panel edit-panel">
+      <h2>Edit Product</h2>
+
+      <form (ngSubmit)="updateProduct()">
+        <label for="edit-category">Category</label>
+        <select id="edit-category" name="categoryId" [(ngModel)]="categoryId" required>
+          <option [ngValue]="0" disabled>Select category</option>
+          @for (category of categories(); track category.categoryId) {
+            <option [ngValue]="category.categoryId">{{ category.categoryName }}</option>
+          }
+        </select>
+
+        <label for="edit-name">Product Name</label>
+        <input id="edit-name" name="productName" [(ngModel)]="productName"
+          required maxlength="150" />
+
+        <label for="edit-description">Description</label>
+        <textarea id="edit-description" name="description"
+          [(ngModel)]="description" maxlength="1000" rows="3"></textarea>
+
+        <label for="edit-price">Price</label>
+        <input id="edit-price" name="price" type="number"
+          [(ngModel)]="price" min="0.01" step="0.01" required />
+
+        <label for="edit-stock">Stock Quantity</label>
+        <input id="edit-stock" name="stockQuantity" type="number"
+          [(ngModel)]="stockQuantity" min="0" required />
+
+        <div class="product-actions">
+          <button type="submit" [disabled]="isSaving()">
+            {{ isSaving() ? 'Updating...' : 'Update Product' }}
+          </button>
+          <button type="button" class="delete-btn" (click)="cancelEdit()">Cancel</button>
+        </div>
+      </form>
+    </section>
+  }
+
   @if (selectedProduct(); as selected) {
     <aside class="detail-panel" aria-live="polite">
       <h3>Selected Product: {{ selected.productName }}</h3>
-      <p><strong>ID:</strong> {{ selected.productId }} | <strong>Category:</strong> {{ selected.categoryName }}</p>
-      <p><strong>Price:</strong> ₹{{ selected.price | number: '1.2-2' }}</p>
+      <p><strong>ID:</strong> {{ selected.productId }} |
+        <strong>Category:</strong> {{ selected.categoryName }}</p>
+      <p><strong>Price:</strong> ?{{ selected.price | number: '1.2-2' }}</p>
       <p><strong>Description:</strong> {{ selected.description }}</p>
     </aside>
   }

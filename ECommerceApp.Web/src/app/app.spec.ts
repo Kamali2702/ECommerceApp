@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+﻿import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { App } from './app';
 
@@ -22,6 +22,6 @@ describe('App', () => {
     const compiled = fixture.nativeElement as HTMLElement;
 
     expect(compiled.querySelector('.brand')?.textContent).toContain('ECommerceApp Storefront');
-    expect(compiled.querySelectorAll('nav a').length).toBe(3);
+    expect(compiled.querySelectorAll('nav a').length).toBe(4);
   });
 });

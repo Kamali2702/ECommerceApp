@@ -45,8 +45,14 @@ public class ProductServiceTests
         public Task<Product?> GetByIdWithCategoryAsync(int productId, CancellationToken cancellationToken = default)
             => Task.FromResult(_products.FirstOrDefault(p => p.ProductId == productId));
 
+        public Task<Product?> GetTrackedByIdAsync(int productId, CancellationToken cancellationToken = default)
+            => Task.FromResult(_products.FirstOrDefault(p => p.ProductId == productId));
+
         public Task<bool> CategoryExistsAsync(int categoryId, CancellationToken cancellationToken = default)
             => Task.FromResult(_categories.Any(c => c.CategoryId == categoryId));
+
+        public Task<bool> HasOrderItemsAsync(int productId, CancellationToken cancellationToken = default)
+            => Task.FromResult(false);
 
         public Task<Product> AddAsync(Product product, CancellationToken cancellationToken = default)
         {
@@ -54,6 +60,18 @@ public class ProductServiceTests
             product.Category = _categories.First(c => c.CategoryId == product.CategoryId);
             _products.Add(product);
             return Task.FromResult(product);
+        }
+
+        public Task UpdateAsync(Product product, CancellationToken cancellationToken = default)
+        {
+            product.Category = _categories.First(c => c.CategoryId == product.CategoryId);
+            return Task.CompletedTask;
+        }
+
+        public Task DeleteAsync(Product product, CancellationToken cancellationToken = default)
+        {
+            _products.Remove(product);
+            return Task.CompletedTask;
         }
     }
 
