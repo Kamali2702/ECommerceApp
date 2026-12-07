@@ -1,0 +1,16 @@
+<header class="navbar">
+  <div class="navbar-inner">
+    <a class="brand" routerLink="/products">{{ title() }}</a>
+    <nav class="nav-links" aria-label="Main navigation">
+      <a routerLink="/products" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+        Products
+      </a>
+      <a routerLink="/products/new" routerLinkActive="active">Add Product</a>
+      <a routerLink="/status" routerLinkActive="active">System Status</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <router-outlet></router-outlet>
+</main>

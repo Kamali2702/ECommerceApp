@@ -1,0 +1,19 @@
+<section class="status-card">
+  <h1>Full-Stack Connectivity Status</h1>
+  <p class="subtitle">Verifies Angular → .NET 10 Web API → EF Core → SQL Server</p>
+
+  @if (isChecking()) {
+    <p>Checking backend and database connectivity...</p>
+  } @else if (errorMessage()) {
+    <div class="badge error" role="alert">{{ errorMessage() }}</div>
+  } @else if (health(); as status) {
+    <div class="badge healthy">
+      <strong>API Status:</strong> {{ status.status }} |
+      <strong>SQL Server:</strong> {{ status.database }}
+    </div>
+  }
+
+  <button type="button" (click)="refreshStatus()" [disabled]="isChecking()">
+    Re-check Connectivity
+  </button>
+</section>

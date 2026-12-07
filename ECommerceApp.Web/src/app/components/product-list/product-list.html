@@ -1,0 +1,76 @@
+<section class="catalog-section">
+  <div class="catalog-header">
+    <div>
+      <h1>Product Catalog</h1>
+      <p class="subtitle">
+        Showing {{ filteredProducts().length }} of {{ products().length }} products from SQL Server
+      </p>
+    </div>
+
+    <button
+      type="button"
+      class="refresh-btn"
+      [disabled]="isLoading()"
+      (click)="loadProducts()"
+    >
+      {{ isLoading() ? 'Loading...' : 'Refresh Products' }}
+    </button>
+  </div>
+
+  <div class="search-bar">
+    <label for="product-search">Search products or categories:</label>
+    <input
+      id="product-search"
+      type="text"
+      placeholder="e.g. Laptop, Electronics..."
+      [ngModel]="searchTerm()"
+      (ngModelChange)="searchTerm.set($event)"
+    />
+  </div>
+
+  @if (errorMessage()) {
+    <div class="error-banner" role="alert">
+      {{ errorMessage() }}
+    </div>
+  }
+
+  @if (isLoading()) {
+    <p class="status-text">Loading catalog from .NET 10 Web API...</p>
+  } @else if (filteredProducts().length === 0 && !errorMessage()) {
+    <p class="status-text">No matching products found.</p>
+  } @else {
+    <div class="product-grid">
+      @for (product of filteredProducts(); track product.productId) {
+        <article
+          class="product-card"
+          [class.out-of-stock]="product.stockQuantity === 0"
+          [class.selected]="selectedProduct()?.productId === product.productId"
+        >
+          <span class="category-badge">{{ product.categoryName }}</span>
+          <h2>{{ product.productName }}</h2>
+          <p class="description">{{ product.description }}</p>
+
+          <div class="card-footer">
+            <strong class="price">₹{{ product.price | number: '1.2-2' }}</strong>
+            <span class="stock">
+              {{ product.stockQuantity > 0 ? product.stockQuantity + ' in stock' : 'Out of stock' }}
+            </span>
+          </div>
+
+          <button type="button" class="select-btn" (click)="selectProduct(product)">
+            Inspect Details
+          </button>
+        </article>
+      }
+    </div>
+  }
+
+  @if (selectedProduct(); as selected) {
+    <aside class="detail-panel" aria-live="polite">
+      <h3>Selected Product: {{ selected.productName }}</h3>
+      <p><strong>ID:</strong> {{ selected.productId }} | <strong>Category:</strong> {{ selected.categoryName }}</p>
+      <p><strong>Price:</strong> ₹{{ selected.price | number: '1.2-2' }}</p>
+      <p><strong>Description:</strong> {{ selected.description }}</p>
+    </aside>
+  }
+</section>
