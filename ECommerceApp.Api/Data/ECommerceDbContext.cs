@@ -10,6 +10,7 @@ public class ECommerceDbContext : DbContext
     {
     }
 
+    public DbSet<User> Users => Set<User>();
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Product> Products => Set<Product>();
@@ -20,6 +21,54 @@ public class ECommerceDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
+        modelBuilder.Entity<User>(entity =>
+        {
+            entity.ToTable("Users", table =>
+            {
+                table.HasCheckConstraint(
+                    "CK_Users_Role",
+                    "[Role] IN ('Customer', 'Admin')");
+            });
+
+            entity.HasKey(u => u.UserId);
+
+            entity.Property(u => u.Email)
+                .IsRequired()
+                .HasMaxLength(255);
+
+            entity.Property(u => u.NormalizedEmail)
+                .IsRequired()
+                .HasMaxLength(255);
+
+            entity.HasIndex(u => u.NormalizedEmail)
+                .IsUnique();
+
+            entity.Property(u => u.PasswordHash)
+                .IsRequired()
+                .HasMaxLength(500);
+
+            entity.Property(u => u.Role)
+                .IsRequired()
+                .HasMaxLength(20)
+                .HasDefaultValue("Customer");
+
+            entity.Property(u => u.IsActive)
+                .IsRequired()
+                .HasDefaultValue(true);
+
+            entity.Property(u => u.CreatedAt)
+                .IsRequired()
+                .HasDefaultValueSql("SYSUTCDATETIME()");
+
+            entity.HasIndex(u => u.CustomerId)
+                .IsUnique();
+
+            entity.HasOne(u => u.Customer)
+                .WithOne()
+                .HasForeignKey<User>(u => u.CustomerId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
         modelBuilder.Entity<Customer>(entity =>
         {
             entity.ToTable("Customers");
@@ -28,7 +77,9 @@ public class ECommerceDbContext : DbContext
             entity.Property(c => c.Email).IsRequired().HasMaxLength(255);
             entity.HasIndex(c => c.Email).IsUnique();
             entity.Property(c => c.Phone).HasMaxLength(20);
-            entity.Property(c => c.CreatedAt).IsRequired().HasDefaultValueSql("SYSUTCDATETIME()");
+            entity.Property(c => c.CreatedAt)
+                .IsRequired()
+                .HasDefaultValueSql("SYSUTCDATETIME()");
         });
 
         modelBuilder.Entity<Category>(entity =>
@@ -50,10 +101,15 @@ public class ECommerceDbContext : DbContext
 
             entity.HasKey(p => p.ProductId);
             entity.Property(p => p.ProductName).IsRequired().HasMaxLength(150);
-            entity.Property(p => p.Description).IsRequired().HasMaxLength(1000).HasDefaultValue(string.Empty);
+            entity.Property(p => p.Description)
+                .IsRequired()
+                .HasMaxLength(1000)
+                .HasDefaultValue(string.Empty);
             entity.Property(p => p.Price).IsRequired().HasPrecision(18, 2);
             entity.Property(p => p.StockQuantity).IsRequired();
-            entity.Property(p => p.CreatedAt).IsRequired().HasDefaultValueSql("SYSUTCDATETIME()");
+            entity.Property(p => p.CreatedAt)
+                .IsRequired()
+                .HasDefaultValueSql("SYSUTCDATETIME()");
 
             entity.HasOne(p => p.Category)
                 .WithMany(c => c.Products)
@@ -72,8 +128,13 @@ public class ECommerceDbContext : DbContext
             });
 
             entity.HasKey(o => o.OrderId);
-            entity.Property(o => o.OrderDate).IsRequired().HasDefaultValueSql("SYSUTCDATETIME()");
-            entity.Property(o => o.OrderStatus).IsRequired().HasMaxLength(30).HasDefaultValue("Pending");
+            entity.Property(o => o.OrderDate)
+                .IsRequired()
+                .HasDefaultValueSql("SYSUTCDATETIME()");
+            entity.Property(o => o.OrderStatus)
+                .IsRequired()
+                .HasMaxLength(30)
+                .HasDefaultValue("Pending");
             entity.Property(o => o.TotalAmount).IsRequired().HasPrecision(18, 2);
 
             entity.HasOne(o => o.Customer)

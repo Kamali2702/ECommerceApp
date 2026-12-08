@@ -1,0 +1,200 @@
+﻿:host {
+  display: flex;
+  min-height: calc(100vh - 70px);
+  align-items: center;
+  justify-content: center;
+  padding: 32px 20px;
+  box-sizing: border-box;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(59, 130, 246, 0.28), transparent 32%),
+    radial-gradient(circle at 88% 82%, rgba(124, 58, 237, 0.25), transparent 30%),
+    linear-gradient(135deg, #0b1224 0%, #14264a 52%, #101a35 100%);
+}
+
+.auth-card {
+  position: relative;
+  width: 100%;
+  max-width: 490px;
+  box-sizing: border-box;
+  padding: 34px 40px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.97);
+  box-shadow: 0 25px 70px rgba(0, 0, 0, 0.35);
+  animation: card-enter 0.45s ease-out;
+}
+
+.auth-card::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 6px;
+  background: linear-gradient(90deg, #2563eb, #7c3aed, #06b6d4);
+  content: "";
+}
+
+h1 {
+  margin: 0 0 9px;
+  color: #14213d;
+  font-size: 1.85rem;
+  font-weight: 800;
+  letter-spacing: -0.7px;
+  text-align: center;
+}
+
+.subtitle {
+  margin: 0 0 22px;
+  color: #64748b;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.form-group {
+  margin: 15px 0;
+}
+
+label {
+  display: block;
+  margin-bottom: 7px;
+  color: #263653;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1.5px solid #dbe3ef;
+  border-radius: 10px;
+  outline: none;
+  background: #f8faff;
+  color: #17233c;
+  font-family: inherit;
+  font-size: 0.93rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+input::placeholder {
+  color: #9aa8bd;
+}
+
+input:hover {
+  border-color: #9bb8ed;
+}
+
+input:focus {
+  border-color: #356de8;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(53, 109, 232, 0.13);
+}
+
+button {
+  width: 100%;
+  margin-top: 13px;
+  padding: 14px 20px;
+  border: none;
+  border-radius: 11px;
+  background: linear-gradient(110deg, #2563eb, #5145cd);
+  box-shadow: 0 9px 20px rgba(37, 99, 235, 0.25);
+  color: #fff;
+  font-size: 0.98rem;
+  font-weight: 750;
+  letter-spacing: 0.3px;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+
+button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 13px 25px rgba(37, 99, 235, 0.34);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.auth-link {
+  margin: 22px 0 0;
+  color: #64748b;
+  font-size: 0.92rem;
+  text-align: center;
+}
+
+a {
+  color: #315fce;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+a:hover {
+  color: #633bd0;
+  text-decoration: underline;
+}
+
+.error-message,
+.field-error {
+  color: #c62828;
+}
+
+.error-message {
+  margin: 0 0 15px;
+  padding: 11px 13px;
+  border: 1px solid #fecaca;
+  border-radius: 9px;
+  background: #fff1f2;
+  font-size: 0.88rem;
+}
+
+.field-error {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.8rem;
+}
+
+.success-message {
+  margin: 0 0 15px;
+  padding: 11px 13px;
+  border: 1px solid #bbf7d0;
+  border-radius: 9px;
+  background: #f0fdf4;
+  color: #187a38;
+  font-size: 0.88rem;
+}
+
+@keyframes card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 520px) {
+  :host {
+    min-height: calc(100vh - 60px);
+    padding: 22px 14px;
+  }
+
+  .auth-card {
+    padding: 29px 23px;
+    border-radius: 17px;
+  }
+
+  h1 {
+    font-size: 1.6rem;
+  }
+}

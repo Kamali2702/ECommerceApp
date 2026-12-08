@@ -1,22 +1,38 @@
-# ECommerceDB – Database Conceptual & Relational Design
+﻿# ECommerceDB – Database Design
 
-## 1. Normalization Summary
+## 1. Overview
 
-- **1NF (First Normal Form)**: Every column holds atomic values (no repeating groups or comma-separated product lists in `Orders`), and every table has a Primary Key.
-- **2NF (Second Normal Form)**: Every non-key column depends on the entire Primary Key. Product details (`ProductName`, `Description`, `Price`) remain in `Products`, not in `OrderItems`.
-- **3NF (Third Normal Form)**: No transitive dependencies. Category details (`CategoryName`, `Description`) live in `Categories`, referenced by `Products.CategoryId`.
-- **Controlled Snapshot Fields**:
-  - `OrderItems.UnitPrice` stores the product's price at the time of purchase so historical orders remain accurate when `Products.Price` changes later.
-  - `Orders.TotalAmount` stores the server-calculated order total for fast reporting and payment auditing.
+ECommerceDB is the SQL Server database for ECommerceApp. Entity Framework Core manages its schema and migrations.
 
-## 2. Entity-Relationship (ER) Diagram
+The database contains six main tables:
+
+- Users – authentication accounts and roles.
+- Customers – customer profile information.
+- Categories – product categories.
+- Products – product details, prices, and stock quantities.
+- Orders – customer order records.
+- OrderItems – products and quantities associated with orders.
+
+## 2. Entity Relationship Diagram
 
 ```mermaid
 erDiagram
-    CUSTOMERS ||--o{ ORDERS : "places (1:N)"
-    CATEGORIES ||--o{ PRODUCTS : "contains (1:N)"
-    ORDERS ||--|{ ORDER_ITEMS : "includes (1:N)"
-    PRODUCTS ||--o{ ORDER_ITEMS : "ordered in (1:N)"
+    CUSTOMERS ||--o{ ORDERS : places
+    CUSTOMERS o|--o| USERS : account
+    CATEGORIES ||--o{ PRODUCTS : contains
+    ORDERS ||--o{ ORDER_ITEMS : includes
+    PRODUCTS ||--o{ ORDER_ITEMS : referenced_by
+
+    USERS {
+        int UserId PK
+        int CustomerId FK
+        nvarchar Email
+        nvarchar NormalizedEmail UK
+        nvarchar PasswordHash
+        nvarchar Role
+        bit IsActive
+        datetime2 CreatedAt
+    }
 
     CUSTOMERS {
         int CustomerId PK
@@ -57,35 +73,3 @@ erDiagram
         int Quantity
         decimal UnitPrice
     }
-```
-
-## 3. Tables, Keys, and Constraints
-
-| Table | Column | SQL Server Type | Constraints |
-|---|---|---|---|
-| **Customers** | `CustomerId` | `INT IDENTITY(1,1)` | `PRIMARY KEY` |
-| | `Name` | `NVARCHAR(100)` | `NOT NULL` |
-| | `Email` | `NVARCHAR(255)` | `NOT NULL`, `UNIQUE` |
-| | `Phone` | `NVARCHAR(20)` | `NULL` |
-| | `CreatedAt` | `DATETIME2` | `NOT NULL`, `DEFAULT SYSUTCDATETIME()` |
-| **Categories** | `CategoryId` | `INT IDENTITY(1,1)` | `PRIMARY KEY` |
-| | `CategoryName` | `NVARCHAR(100)` | `NOT NULL`, `UNIQUE` |
-| | `Description` | `NVARCHAR(500)` | `NULL` |
-| **Products** | `ProductId` | `INT IDENTITY(1,1)` | `PRIMARY KEY` |
-| | `CategoryId` | `INT` | `NOT NULL`, `FOREIGN KEY -> Categories(CategoryId)` |
-| | `ProductName` | `NVARCHAR(150)` | `NOT NULL` |
-| | `Description` | `NVARCHAR(1000)` | `NOT NULL`, `DEFAULT ''` |
-| | `Price` | `DECIMAL(18,2)` | `NOT NULL`, `CHECK (Price > 0)` |
-| | `StockQuantity` | `INT` | `NOT NULL`, `CHECK (StockQuantity >= 0)` |
-| | `CreatedAt` | `DATETIME2` | `NOT NULL`, `DEFAULT SYSUTCDATETIME()` |
-| **Orders** | `OrderId` | `INT IDENTITY(1,1)` | `PRIMARY KEY` |
-| | `CustomerId` | `INT` | `NOT NULL`, `FOREIGN KEY -> Customers(CustomerId)` |
-| | `OrderDate` | `DATETIME2` | `NOT NULL`, `DEFAULT SYSUTCDATETIME()` |
-| | `OrderStatus` | `NVARCHAR(30)` | `NOT NULL`, `DEFAULT 'Pending'`, `CHECK (OrderStatus IN ('Pending','Paid','Shipped','Delivered','Cancelled'))` |
-| | `TotalAmount` | `DECIMAL(18,2)` | `NOT NULL`, `CHECK (TotalAmount >= 0)` |
-| **OrderItems** | `OrderItemId` | `INT IDENTITY(1,1)` | `PRIMARY KEY` |
-| | `OrderId` | `INT` | `NOT NULL`, `FOREIGN KEY -> Orders(OrderId)` |
-| | `ProductId` | `INT` | `NOT NULL`, `FOREIGN KEY -> Products(ProductId)` |
-| | `Quantity` | `INT` | `NOT NULL`, `CHECK (Quantity > 0)` |
-| | `UnitPrice` | `DECIMAL(18,2)` | `NOT NULL`, `CHECK (UnitPrice > 0)` |
-| | *(Composite Index)* | `(OrderId, ProductId)` | `UNIQUE` |

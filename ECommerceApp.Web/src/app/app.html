@@ -1,18 +1,40 @@
-<header class="navbar">
+﻿<header class="navbar">
   <div class="navbar-inner">
-    <a class="brand" routerLink="/products">{{ title() }}</a>
-    <nav class="nav-links" aria-label="Main navigation">
-      <a routerLink="/products" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
-        Products
-      </a>
-      <a routerLink="/products/new" routerLinkActive="active">Add Product</a>
-      <a routerLink="/categories" routerLinkActive="active">Categories</a>
-      <a routerLink="/status" routerLinkActive="active">System Status</a>
-    </nav>
+    <a class="brand" routerLink="/products" aria-label="ECommerceApp home">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span>ECommerceApp</span>
+    </a>
+
+    @if (authService.isAuthenticated()) {
+      <nav class="nav-links" aria-label="Main navigation">
+        @if (authService.hasRole('Admin')) {
+          <a routerLink="/admin-dashboard" routerLinkActive="active">Dashboard</a>
+          <a routerLink="/products" routerLinkActive="active">Products</a>
+          <a routerLink="/products/new" routerLinkActive="active">Add Product</a>
+          <a routerLink="/categories" routerLinkActive="active">Categories</a>
+          <a routerLink="/status" routerLinkActive="active">System Status</a>
+        }
+
+        @if (authService.hasRole('Customer')) {
+          <a routerLink="/customer-dashboard" routerLinkActive="active">My Dashboard</a>
+          <a routerLink="/products" routerLinkActive="active">Products</a>
+          <a routerLink="/status" routerLinkActive="active">System Status</a>
+        }
+      </nav>
+
+      <div class="account-actions">
+        <span class="user-email" [title]="authService.currentUser()?.email ?? ''">
+          {{ authService.currentUser()?.email }}
+        </span>
+        <button type="button" class="logout-button" (click)="logout()">
+          Logout
+        </button>
+      </div>
+    }
   </div>
 </header>
 
-<main class="container">
+<main class="container" [class.auth-layout]="!authService.isAuthenticated()">
   <router-outlet></router-outlet>
 </main>
 

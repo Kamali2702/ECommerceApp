@@ -1,4 +1,5 @@
 using ECommerceApp.Api.DTOs;
+using Microsoft.AspNetCore.Authorization;
 using ECommerceApp.Api.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 
@@ -29,6 +30,7 @@ public class ProductsController : ControllerBase
         return product is null ? NotFound() : Ok(product);
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpPost]
     public async Task<ActionResult<ProductDto>> CreateProduct(
         [FromBody] CreateProductDto dto,
@@ -49,6 +51,7 @@ public class ProductsController : ControllerBase
         }
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpPut("{id:int}")]
     public async Task<ActionResult<ProductDto>> UpdateProduct(
         int id,
@@ -70,6 +73,7 @@ public class ProductsController : ControllerBase
         }
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> DeleteProduct(int id, CancellationToken cancellationToken)
     {

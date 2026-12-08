@@ -1,0 +1,62 @@
+﻿<section class="admin-dashboard">
+  <div class="admin-hero">
+    <div class="hero-content">
+      <span class="eyebrow">ADMINISTRATION WORKSPACE</span>
+      <h1>Admin Dashboard</h1>
+      <p>Welcome back, {{ authService.currentUser()?.email }}. Manage your store operations from one central workspace.</p>
+      <span class="admin-badge"><span class="status-dot"></span> Administrator access</span>
+    </div>
+    <div class="hero-decoration" aria-hidden="true">
+      <div class="hero-orbit"></div>
+      <div class="hero-symbol">E</div>
+    </div>
+  </div>
+
+  <div class="section-heading">
+    <div>
+      <span class="eyebrow">STORE OPERATIONS</span>
+      <h2>Management Overview</h2>
+      <p>Choose an area to manage your e-commerce store.</p>
+    </div>
+  </div>
+
+  <div class="management-grid">
+    <article class="management-card">
+      <div class="card-top">
+        <div class="management-icon products-icon">01</div>
+        <span class="card-tag">CATALOGUE</span>
+      </div>
+      <h3>Product Management</h3>
+      <p>View and manage your product catalogue, update product information and maintain your listings.</p>
+      <a routerLink="/products" class="management-link">View Products <span>→</span></a>
+    </article>
+
+    <article class="management-card featured-card">
+      <div class="card-top">
+        <div class="management-icon add-icon">02</div>
+        <span class="card-tag">NEW LISTING</span>
+      </div>
+      <h3>Add New Product</h3>
+      <p>Expand your store catalogue by adding products with their details, pricing and stock information.</p>
+      <a routerLink="/products/new" class="management-link">Create Product <span>→</span></a>
+    </article>
+
+    <article class="management-card">
+      <div class="card-top">
+        <div class="management-icon categories-icon">03</div>
+        <span class="card-tag">ORGANIZATION</span>
+      </div>
+      <h3>Category Management</h3>
+      <p>Create and organize product categories to keep your store catalogue structured and easy to browse.</p>
+      <a routerLink="/categories" class="management-link">Manage Categories <span>→</span></a>
+    </article>
+  </div>
+
+  <div class="admin-note">
+    <div class="note-symbol">i</div>
+    <div>
+      <h3>Your store management workspace</h3>
+      <p>Use the management sections above to maintain products and categories. Additional operational summaries can be added when their supporting APIs are available.</p>
+    </div>
+  </div>
+</section>

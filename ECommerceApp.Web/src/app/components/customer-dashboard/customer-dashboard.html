@@ -1,0 +1,66 @@
+﻿<section class="customer-dashboard">
+  <div class="welcome-banner">
+    <div class="welcome-content">
+      <span class="eyebrow">CUSTOMER ACCOUNT</span>
+      <h1>Welcome back!</h1>
+      <p>Your shopping experience starts here. Explore our collection and discover products you'll love.</p>
+      <a class="primary-button" routerLink="/products">Explore Products <span>→</span></a>
+    </div>
+    <div class="welcome-decoration" aria-hidden="true">
+      <div class="decoration-circle"></div>
+      <div class="decoration-card">
+        <span class="decoration-icon">E</span>
+        <span>Everything you need</span>
+        <strong>In one place.</strong>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-heading">
+    <div>
+      <span class="eyebrow">YOUR SPACE</span>
+      <h2>Customer Overview</h2>
+      <p>Manage your shopping experience from one place.</p>
+    </div>
+  </div>
+
+  <div class="overview-grid">
+    <article class="overview-card account-card">
+      <div class="card-icon account-icon">01</div>
+      <div class="card-content">
+        <span class="card-label">ACCOUNT</span>
+        <h3>Your Account</h3>
+        <p>You're signed in as:</p>
+        <strong class="account-email">{{ authService.currentUser()?.email }}</strong>
+      </div>
+    </article>
+
+    <article class="overview-card">
+      <div class="card-icon shopping-icon">02</div>
+      <div class="card-content">
+        <span class="card-label">DISCOVER</span>
+        <h3>Explore Products</h3>
+        <p>Browse available products and find what you're looking for.</p>
+        <a routerLink="/products" class="text-link">Browse collection <span>→</span></a>
+      </div>
+    </article>
+
+    <article class="overview-card">
+      <div class="card-icon support-icon">03</div>
+      <div class="card-content">
+        <span class="card-label">YOUR EXPERIENCE</span>
+        <h3>Shopping Made Simple</h3>
+        <p>Enjoy a convenient place to explore and manage your shopping.</p>
+      </div>
+    </article>
+  </div>
+
+  <div class="bottom-banner">
+    <div>
+      <span class="eyebrow">READY TO EXPLORE?</span>
+      <h2>Find something you'll love.</h2>
+      <p>Discover the products available in our store.</p>
+    </div>
+    <a class="secondary-button" routerLink="/products">Start Shopping <span>→</span></a>
+  </div>
+</section>
