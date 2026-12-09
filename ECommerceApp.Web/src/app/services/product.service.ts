@@ -1,6 +1,7 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { PagedResponse, ProductSearchRequest } from '../models/cart.model';
 import {
   Category,
   CreateCategoryRequest,
@@ -22,6 +23,36 @@ export class ProductService {
 
   getProducts(): Observable<Product[]> {
     return this.http.get<Product[]>(`${this.apiBaseUrl}/products`);
+  }
+
+
+  searchProducts(request: ProductSearchRequest): Observable<PagedResponse<Product>> {
+    let params = new HttpParams()
+      .set('sortBy', request.sortBy)
+      .set('sortDirection', request.sortDirection)
+      .set('pageNumber', request.pageNumber)
+      .set('pageSize', request.pageSize);
+
+    if (request.searchTerm?.trim()) {
+      params = params.set('searchTerm', request.searchTerm.trim());
+    }
+
+    if (request.categoryId && request.categoryId > 0) {
+      params = params.set('categoryId', request.categoryId);
+    }
+
+    if (request.minPrice !== undefined) {
+      params = params.set('minPrice', request.minPrice);
+    }
+
+    if (request.maxPrice !== undefined) {
+      params = params.set('maxPrice', request.maxPrice);
+    }
+
+    return this.http.get<PagedResponse<Product>>(
+      `${this.apiBaseUrl}/products/search`,
+      { params }
+    );
   }
 
   getProductById(id: number): Observable<Product> {

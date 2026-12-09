@@ -1,9 +1,9 @@
-<section class="catalog-section">
+﻿<section class="catalog-section">
   <div class="catalog-header">
     <div>
       <h1>Product Catalog</h1>
       <p class="subtitle">
-        Showing {{ filteredProducts().length }} of {{ products().length }} products from SQL Server
+        Showing {{ products().length }} of {{ totalCount() }} products
       </p>
     </div>
 
@@ -20,27 +20,57 @@
       type="text"
       placeholder="e.g. Laptop, Electronics..."
       [ngModel]="searchTerm()"
-      (ngModelChange)="searchTerm.set($event)"
+      (ngModelChange)="onSearchChange($event)"
     />
   </div>
 
-  <app-shared-message
-    [message]="successMessage() ?? ''"
-    type="success"
-  />
+  <div class="catalog-filters">
+    <label for="filter-category">Category</label>
+    <select id="filter-category"
+      [ngModel]="filterCategoryId()"
+      (ngModelChange)="filterCategoryId.set(+$event); applyFilters()">
+      <option [ngValue]="0">All categories</option>
+      @for (category of categories(); track category.categoryId) {
+        <option [ngValue]="category.categoryId">{{ category.categoryName }}</option>
+      }
+    </select>
 
-  <app-shared-message
-    [message]="errorMessage() ?? ''"
-    type="error"
-  />
+    <label for="min-price">Minimum price</label>
+    <input id="min-price" type="number" min="0" placeholder="Min"
+      [ngModel]="minPrice()"
+      (ngModelChange)="minPrice.set($event === null || $event === '' ? null : +$event); applyFilters()" />
+
+    <label for="max-price">Maximum price</label>
+    <input id="max-price" type="number" min="0" placeholder="Max"
+      [ngModel]="maxPrice()"
+      (ngModelChange)="maxPrice.set($event === null || $event === '' ? null : +$event); applyFilters()" />
+
+    <label for="sort-by">Sort by</label>
+    <select id="sort-by" [ngModel]="sortBy()"
+      (ngModelChange)="changeSort($event)">
+      <option value="name">Product name</option>
+      <option value="price">Price</option>
+      <option value="newest">Newest</option>
+    </select>
+
+    <label for="sort-direction">Direction</label>
+    <select id="sort-direction" [ngModel]="sortDirection()"
+      (ngModelChange)="changeSortDirection($event)">
+      <option value="asc">Ascending</option>
+      <option value="desc">Descending</option>
+    </select>
+  </div>
+
+  <app-shared-message [message]="successMessage() ?? ''" type="success" />
+  <app-shared-message [message]="errorMessage() ?? ''" type="error" />
 
   @if (isLoading()) {
-    <p class="status-text">Loading catalog from .NET 10 Web API...</p>
-  } @else if (filteredProducts().length === 0) {
+    <p class="status-text">Loading catalog from .NET Web API...</p>
+  } @else if (products().length === 0) {
     <p class="status-text">No matching products found.</p>
   } @else {
     <div class="product-grid">
-      @for (product of filteredProducts(); track product.productId) {
+      @for (product of products(); track product.productId) {
         <article
           class="product-card"
           [appLowStock]="product.stockQuantity"
@@ -52,22 +82,48 @@
           <p class="description">{{ product.description }}</p>
 
           <div class="card-footer">
-            <strong class="price">?{{ product.price | number: '1.2-2' }}</strong>
+            <strong class="price">₹{{ product.price | number: '1.2-2' }}</strong>
             <span class="stock">
-              {{ product.stockQuantity }} � {{ product.stockQuantity | stockStatus }}
+              {{ product.stockQuantity }} — {{ product.stockQuantity | stockStatus }}
             </span>
           </div>
 
-          <button type="button" class="select-btn" (click)="selectProduct(product)">
+          <button type="button" class="select-btn"
+            (click)="selectProduct(product)">
             Inspect Details
           </button>
 
-          <div class="product-actions">
-            <button type="button" (click)="editProduct(product)">Edit</button>
-            <button type="button" class="delete-btn" (click)="deleteProduct(product)">Delete</button>
-          </div>
+          @if (isCustomer()) {
+            <button type="button" class="select-btn"
+              [disabled]="product.stockQuantity === 0"
+              (click)="addToCart(product)">
+              {{ product.stockQuantity === 0 ? 'Out of Stock' : 'Add to Cart' }}
+            </button>
+          }
+
+          @if (isAdmin()) {
+            <div class="product-actions">
+              <button type="button" (click)="editProduct(product)">Edit</button>
+              <button type="button" class="delete-btn"
+                (click)="deleteProduct(product)">Delete</button>
+            </div>
+          }
         </article>
       }
+    </div>
+
+    <div class="pagination">
+      <button type="button" (click)="goToPage(pageNumber() - 1)"
+        [disabled]="pageNumber() <= 1 || isLoading()">
+        Previous
+      </button>
+
+      <span>Page {{ pageNumber() }} of {{ totalPages() }}</span>
+
+      <button type="button" (click)="goToPage(pageNumber() + 1)"
+        [disabled]="pageNumber() >= totalPages() || isLoading()">
+        Next
+      </button>
     </div>
   }
 
@@ -77,7 +133,8 @@
 
       <form (ngSubmit)="updateProduct()">
         <label for="edit-category">Category</label>
-        <select id="edit-category" name="categoryId" [(ngModel)]="categoryId" required>
+        <select id="edit-category" name="categoryId"
+          [(ngModel)]="categoryId" required>
           <option [ngValue]="0" disabled>Select category</option>
           @for (category of categories(); track category.categoryId) {
             <option [ngValue]="category.categoryId">{{ category.categoryName }}</option>
@@ -85,8 +142,8 @@
         </select>
 
         <label for="edit-name">Product Name</label>
-        <input id="edit-name" name="productName" [(ngModel)]="productName"
-          required maxlength="150" />
+        <input id="edit-name" name="productName"
+          [(ngModel)]="productName" required maxlength="150" />
 
         <label for="edit-description">Description</label>
         <textarea id="edit-description" name="description"
@@ -104,7 +161,8 @@
           <button type="submit" [disabled]="isSaving()">
             {{ isSaving() ? 'Updating...' : 'Update Product' }}
           </button>
-          <button type="button" class="delete-btn" (click)="cancelEdit()">Cancel</button>
+          <button type="button" class="delete-btn"
+            (click)="cancelEdit()">Cancel</button>
         </div>
       </form>
     </section>
@@ -115,7 +173,7 @@
       <h3>Selected Product: {{ selected.productName }}</h3>
       <p><strong>ID:</strong> {{ selected.productId }} |
         <strong>Category:</strong> {{ selected.categoryName }}</p>
-      <p><strong>Price:</strong> ?{{ selected.price | number: '1.2-2' }}</p>
+      <p><strong>Price:</strong> ₹{{ selected.price | number: '1.2-2' }}</p>
       <p><strong>Description:</strong> {{ selected.description }}</p>
     </aside>
   }

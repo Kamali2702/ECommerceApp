@@ -1,0 +1,74 @@
+﻿<section class="cart-section">
+  <header class="cart-header">
+    <div>
+      <h1>Shopping Cart</h1>
+      <p>Review and manage the products you want to purchase.</p>
+    </div>
+    <button type="button" (click)="loadCart()" [disabled]="isLoading()">
+      {{ isLoading() ? 'Loading...' : 'Refresh Cart' }}
+    </button>
+  </header>
+
+  <app-shared-message [message]="successMessage() ?? ''" type="success" />
+  <app-shared-message [message]="errorMessage() ?? ''" type="error" />
+
+  @if (isLoading()) {
+    <p class="cart-status">Loading your cart...</p>
+  } @else {
+    @if (cartService.cart$ | async; as cart) {
+      @if (cart.items.length > 0) {
+        <div class="cart-layout">
+          <div class="cart-items">
+            @for (item of cart.items; track item.cartItemId) {
+              <article class="cart-item">
+                <div class="item-details">
+                  <h2>{{ item.productName }}</h2>
+                  <p>Unit price: ₹{{ item.unitPrice | number:'1.2-2' }}</p>
+                  <p>Available stock: {{ item.availableStock }}</p>
+                </div>
+
+                <div class="item-quantity">
+                  <label [for]="'quantity-' + item.cartItemId">Quantity</label>
+                  <input
+                    [id]="'quantity-' + item.cartItemId"
+                    type="number"
+                    min="1"
+                    [max]="item.availableStock"
+                    [ngModel]="item.quantity"
+                    (ngModelChange)="updateQuantity(item.cartItemId, +$event)"
+                  />
+                </div>
+
+                <div class="item-total">
+                  <strong>₹{{ item.lineTotal | number:'1.2-2' }}</strong>
+                  <button type="button" class="remove-button"
+                    (click)="removeItem(item.cartItemId)">
+                    Remove
+                  </button>
+                </div>
+              </article>
+            }
+          </div>
+
+          <aside class="cart-summary">
+            <h2>Order Summary</h2>
+            <p>Total items: <strong>{{ cart.totalItems }}</strong></p>
+            <div class="summary-total">
+              <span>Cart Total</span>
+              <strong>₹{{ cart.totalAmount | number:'1.2-2' }}</strong>
+            </div>
+            <p class="summary-note">Stock is validated by the server when you update your cart.</p>
+          </aside>
+        </div>
+      } @else {
+        <div class="empty-cart">
+          <h2>Your cart is empty</h2>
+          <p>Explore the catalogue and add products to your cart.</p>
+          <a routerLink="/products">Explore Products</a>
+        </div>
+      }
+    } @else {
+      <p class="cart-status">Your cart is not available yet.</p>
+    }
+  }
+</section>

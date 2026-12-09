@@ -23,6 +23,21 @@ public class ProductsController : ControllerBase
         return Ok(products);
     }
 
+    [HttpGet("search")]
+    public async Task<ActionResult<PagedResponse<ProductDto>>> SearchProducts(
+        [FromQuery] ProductSearchRequest request,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await _productService.SearchProductsAsync(request, cancellationToken);
+            return Ok(result);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ProductDto>> GetProductById(int id, CancellationToken cancellationToken)
     {

@@ -16,6 +16,8 @@ public class ECommerceDbContext : DbContext
     public DbSet<Product> Products => Set<Product>();
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+    public DbSet<Cart> Carts => Set<Cart>();
+    public DbSet<CartItem> CartItems => Set<CartItem>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -117,6 +119,60 @@ public class ECommerceDbContext : DbContext
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
+
+        modelBuilder.Entity<Cart>(entity =>
+        {
+            entity.ToTable("Carts");
+            entity.HasKey(c => c.CartId);
+
+            entity.Property(c => c.CreatedAt)
+                .IsRequired()
+                .HasDefaultValueSql("SYSUTCDATETIME()");
+
+            entity.Property(c => c.UpdatedAt)
+                .IsRequired()
+                .HasDefaultValueSql("SYSUTCDATETIME()");
+
+            entity.HasIndex(c => c.UserId).IsUnique();
+
+            entity.HasOne(c => c.User)
+                .WithOne(u => u.Cart)
+                .HasForeignKey<Cart>(c => c.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<CartItem>(entity =>
+        {
+            entity.ToTable("CartItems", t =>
+            {
+                t.HasCheckConstraint(
+                    "CK_CartItems_Quantity",
+                    "[Quantity] > 0");
+            });
+
+            entity.HasKey(ci => ci.CartItemId);
+
+            entity.Property(ci => ci.Quantity).IsRequired();
+
+            entity.Property(ci => ci.AddedAt)
+                .IsRequired()
+                .HasDefaultValueSql("SYSUTCDATETIME()");
+
+            entity.HasIndex(ci => new { ci.CartId, ci.ProductId })
+                .IsUnique();
+
+            entity.HasIndex(ci => ci.ProductId);
+
+            entity.HasOne(ci => ci.Cart)
+                .WithMany(c => c.Items)
+                .HasForeignKey(ci => ci.CartId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(ci => ci.Product)
+                .WithMany(p => p.CartItems)
+                .HasForeignKey(ci => ci.ProductId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
         modelBuilder.Entity<Order>(entity =>
         {
             entity.ToTable("Orders", t =>

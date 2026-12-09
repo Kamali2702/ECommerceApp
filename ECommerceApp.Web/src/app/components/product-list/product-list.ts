@@ -1,12 +1,29 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+﻿import { CommonModule } from '@angular/common';
+import {
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  inject,
+  signal
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import {
+  debounceTime,
+  distinctUntilChanged,
+  Subject
+} from 'rxjs';
+
 import {
   Category,
   Product,
   UpdateProductRequest
 } from '../../models/product.model';
+import { ProductSearchRequest } from '../../models/cart.model';
 import { ProductService } from '../../services/product.service';
+import { CartService } from '../../services/cart.service';
+import { AuthService } from '../../services/auth.service';
 import { SharedMessageComponent } from '../shared-message/shared-message';
 import { LowStockDirective } from '../../directives/low-stock.directive';
 import { StockStatusPipe } from '../../pipes/stock-status.pipe';
@@ -25,6 +42,11 @@ import { StockStatusPipe } from '../../pipes/stock-status.pipe';
 })
 export class ProductListComponent implements OnInit {
   private readonly productService = inject(ProductService);
+  private readonly cartService = inject(CartService);
+  private readonly authService = inject(AuthService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private readonly searchChanges = new Subject<string>();
 
   readonly products = signal<Product[]>([]);
   readonly categories = signal<Category[]>([]);
@@ -36,37 +58,65 @@ export class ProductListComponent implements OnInit {
   readonly successMessage = signal<string | null>(null);
   readonly editingProductId = signal<number | null>(null);
 
+  readonly filterCategoryId = signal(0);
+  readonly minPrice = signal<number | null>(null);
+  readonly maxPrice = signal<number | null>(null);
+  readonly sortBy = signal<'name' | 'price' | 'newest'>('name');
+  readonly sortDirection = signal<'asc' | 'desc'>('asc');
+  readonly pageNumber = signal(1);
+  readonly pageSize = 8;
+  readonly totalCount = signal(0);
+  readonly totalPages = signal(0);
+
+  readonly filteredProducts = computed(() => this.products());
+  readonly isAdmin = computed(() => this.authService.hasRole('Admin'));
+  readonly isCustomer = computed(() => this.authService.hasRole('Customer'));
+
   categoryId = 0;
   productName = '';
   description = '';
   price = 0;
   stockQuantity = 0;
 
-  readonly filteredProducts = computed(() => {
-    const query = this.searchTerm().trim().toLowerCase();
-
-    if (!query) return this.products();
-
-    return this.products().filter(
-      p =>
-        p.productName.toLowerCase().includes(query) ||
-        p.categoryName.toLowerCase().includes(query) ||
-        p.description.toLowerCase().includes(query)
-    );
-  });
-
   ngOnInit(): void {
+    this.searchChanges.pipe(
+      debounceTime(300),
+      distinctUntilChanged(),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(() => {
+      this.pageNumber.set(1);
+      this.loadProducts();
+    });
+
     this.loadProducts();
     this.loadCategories();
   }
 
+  onSearchChange(value: string): void {
+    this.searchTerm.set(value);
+    this.searchChanges.next(value);
+  }
+
   loadProducts(): void {
+    const request: ProductSearchRequest = {
+      searchTerm: this.searchTerm().trim() || undefined,
+      categoryId: this.filterCategoryId() || undefined,
+      minPrice: this.minPrice() ?? undefined,
+      maxPrice: this.maxPrice() ?? undefined,
+      sortBy: this.sortBy(),
+      sortDirection: this.sortDirection(),
+      pageNumber: this.pageNumber(),
+      pageSize: this.pageSize
+    };
+
     this.isLoading.set(true);
     this.errorMessage.set(null);
 
-    this.productService.getProducts().subscribe({
-      next: items => {
-        this.products.set(items);
+    this.productService.searchProducts(request).subscribe({
+      next: response => {
+        this.products.set(response.items);
+        this.totalCount.set(response.totalCount);
+        this.totalPages.set(response.totalPages);
         this.isLoading.set(false);
       },
       error: () => {
@@ -76,6 +126,34 @@ export class ProductListComponent implements OnInit {
         this.isLoading.set(false);
       }
     });
+  }
+
+  applyFilters(): void {
+    this.pageNumber.set(1);
+    this.loadProducts();
+  }
+
+  changeSort(value: string): void {
+    if (value === 'name' || value === 'price' || value === 'newest') {
+      this.sortBy.set(value);
+      this.applyFilters();
+    }
+  }
+
+  changeSortDirection(value: string): void {
+    if (value === 'asc' || value === 'desc') {
+      this.sortDirection.set(value);
+      this.applyFilters();
+    }
+  }
+
+  goToPage(page: number): void {
+    if (page < 1 || page > this.totalPages() || page === this.pageNumber()) {
+      return;
+    }
+
+    this.pageNumber.set(page);
+    this.loadProducts();
   }
 
   loadCategories(): void {
@@ -89,7 +167,32 @@ export class ProductListComponent implements OnInit {
     this.selectedProduct.set(product);
   }
 
+  addToCart(product: Product): void {
+    if (!this.isCustomer() || product.stockQuantity <= 0) {
+      return;
+    }
+
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
+
+    this.cartService.addItem({
+      productId: product.productId,
+      quantity: 1
+    }).subscribe({
+      next: () => {
+        this.successMessage.set(`${product.productName} added to your cart.`);
+      },
+      error: error => {
+        this.errorMessage.set(
+          error.error?.message || 'Unable to add this product to your cart.'
+        );
+      }
+    });
+  }
+
   editProduct(product: Product): void {
+    if (!this.isAdmin()) return;
+
     this.editingProductId.set(product.productId);
     this.categoryId = product.categoryId;
     this.productName = product.productName;
@@ -103,7 +206,7 @@ export class ProductListComponent implements OnInit {
   updateProduct(): void {
     const id = this.editingProductId();
 
-    if (id === null) return;
+    if (id === null || !this.isAdmin()) return;
 
     if (
       !this.productName.trim() ||
@@ -140,6 +243,7 @@ export class ProductListComponent implements OnInit {
 
         this.cancelEdit();
         this.isSaving.set(false);
+        this.loadProducts();
       },
       error: error => {
         this.errorMessage.set(
@@ -151,6 +255,8 @@ export class ProductListComponent implements OnInit {
   }
 
   deleteProduct(product: Product): void {
+    if (!this.isAdmin()) return;
+
     if (!confirm(`Are you sure you want to delete "${product.productName}"?`)) {
       return;
     }
@@ -160,10 +266,6 @@ export class ProductListComponent implements OnInit {
 
     this.productService.deleteProduct(product.productId).subscribe({
       next: () => {
-        this.products.update(items =>
-          items.filter(item => item.productId !== product.productId)
-        );
-
         if (this.selectedProduct()?.productId === product.productId) {
           this.selectedProduct.set(null);
         }
@@ -173,6 +275,7 @@ export class ProductListComponent implements OnInit {
         }
 
         this.successMessage.set('Product deleted successfully.');
+        this.loadProducts();
       },
       error: error => {
         this.errorMessage.set(

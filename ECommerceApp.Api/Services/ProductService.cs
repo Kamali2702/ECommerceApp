@@ -19,6 +19,54 @@ public class ProductService : IProductService
         return products.Select(MapToDto).ToList();
     }
 
+    public async Task<PagedResponse<ProductDto>> SearchProductsAsync(
+        ProductSearchRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        if (request.PageNumber < 1)
+            throw new ArgumentException("Page number must be at least 1.");
+
+        if (request.PageSize < 1 || request.PageSize > 50)
+            throw new ArgumentException("Page size must be between 1 and 50.");
+
+        if (request.CategoryId.HasValue && request.CategoryId.Value <= 0)
+            throw new ArgumentException("Category ID must be greater than zero.");
+
+        if (request.MinPrice.HasValue && request.MinPrice.Value < 0)
+            throw new ArgumentException("Minimum price cannot be negative.");
+
+        if (request.MaxPrice.HasValue && request.MaxPrice.Value < 0)
+            throw new ArgumentException("Maximum price cannot be negative.");
+
+        if (request.MinPrice.HasValue &&
+            request.MaxPrice.HasValue &&
+            request.MinPrice.Value > request.MaxPrice.Value)
+            throw new ArgumentException("Minimum price cannot exceed maximum price.");
+
+        var sortBy = (request.SortBy ?? "name").Trim().ToLowerInvariant();
+        var sortDirection = (request.SortDirection ?? "asc").Trim().ToLowerInvariant();
+
+        if (sortBy is not ("name" or "price" or "newest"))
+            throw new ArgumentException("Sort by must be name, price, or newest.");
+
+        if (sortDirection is not ("asc" or "desc"))
+            throw new ArgumentException("Sort direction must be asc or desc.");
+
+        request.SortBy = sortBy;
+        request.SortDirection = sortDirection;
+
+        var result = await _productRepository.SearchAsync(request, cancellationToken);
+
+        return new PagedResponse<ProductDto>
+        {
+            Items = result.Items.Select(MapToDto).ToList(),
+            TotalCount = result.TotalCount,
+            PageNumber = result.PageNumber,
+            PageSize = result.PageSize
+        };
+    }
     public async Task<ProductDto?> GetProductByIdAsync(int productId, CancellationToken cancellationToken = default)
     {
         if (productId <= 0)

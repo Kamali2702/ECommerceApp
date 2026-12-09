@@ -1,4 +1,4 @@
-﻿import { Routes } from '@angular/router';
+import { Routes } from '@angular/router';
 import { authGuard } from './guards/auth.guard';
 import { roleGuard } from './guards/role.guard';
 
@@ -51,6 +51,13 @@ export const routes: Routes = [
         .then(m => m.CategoryManagementComponent)
   },
   {
+    path: 'cart',
+    canActivate: [authGuard, roleGuard],
+    data: { roles: ['Customer'] },
+    loadComponent: () =>
+      import('./components/shopping-cart/shopping-cart')
+        .then(m => m.ShoppingCartComponent)
+  },  {
     path: 'products',
     canActivate: [authGuard],
     loadComponent: () =>
