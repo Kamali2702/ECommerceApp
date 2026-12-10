@@ -106,6 +106,8 @@ builder.Services.AddSwaggerGen(options =>
         });
 });
 
+builder.Services.AddScoped<IPaymentSimulator, PaymentSimulator>();
+builder.Services.AddScoped<IOrderService, OrderService>();
 var app = builder.Build();
 
 if (!EF.IsDesignTime && app.Environment.IsDevelopment())

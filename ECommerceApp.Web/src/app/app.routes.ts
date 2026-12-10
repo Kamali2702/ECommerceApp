@@ -57,7 +57,24 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./components/shopping-cart/shopping-cart')
         .then(m => m.ShoppingCartComponent)
-  },  {
+  },
+  {
+    path: 'checkout',
+    canActivate: [authGuard, roleGuard],
+    data: { roles: ['Customer'] },
+    loadComponent: () =>
+      import('./components/checkout/checkout')
+        .then(m => m.CheckoutComponent)
+  },
+  {
+    path: 'orders',
+    canActivate: [authGuard, roleGuard],
+    data: { roles: ['Customer'] },
+    loadComponent: () =>
+      import('./components/order-history/order-history')
+        .then(m => m.OrderHistoryComponent)
+  },
+  {
     path: 'products',
     canActivate: [authGuard],
     loadComponent: () =>

@@ -1,19 +1,20 @@
-﻿# ECommerceDB – Database Design
+# ECommerceDB â€“ Database Design
 
 ## 1. Overview
 
 ECommerceDB is the SQL Server database for ECommerceApp. Entity Framework Core manages its schema and migrations.
 
-The database currently contains eight main tables:
+The database currently contains nine main tables:
 
-- **Users** – authentication accounts, normalized email addresses, and roles.
-- **Customers** – customer profile information.
-- **Categories** – product categories.
-- **Products** – product details, prices, and available stock.
-- **Carts** – shopping carts belonging to users.
-- **CartItems** – products and quantities stored in shopping carts.
-- **Orders** – customer order records.
-- **OrderItems** – products and quantities associated with orders.
+- **Users** â€“ authentication accounts, normalized email addresses, and roles.
+- **Customers** â€“ customer profile information.
+- **Categories** â€“ product categories.
+- **Products** â€“ product details, prices, and available stock.
+- **Carts** â€“ shopping carts belonging to users.
+- **CartItems** â€“ products and quantities stored in shopping carts.
+- **Orders** â€“ customer order records.
+- **OrderItems** â€“ products and quantities associated with orders.
+- **Payments** â€“ payment records, methods, amounts, and payment statuses.
 
 ## 2. Entity Relationship Diagram
 
@@ -26,6 +27,7 @@ erDiagram
     CARTS ||--o{ CART_ITEMS : contains
     PRODUCTS ||--o{ CART_ITEMS : added_to
     ORDERS ||--o{ ORDER_ITEMS : includes
+    ORDERS ||--o| PAYMENTS : has
     PRODUCTS ||--o{ ORDER_ITEMS : referenced_by
 
     USERS {
@@ -92,6 +94,17 @@ erDiagram
         int ProductId FK
         int Quantity
         decimal UnitPrice
+    }
+
+    PAYMENTS {
+        int PaymentId PK
+        int OrderId FK, UK
+        nvarchar PaymentMethod
+        decimal Amount
+        nvarchar PaymentStatus
+        nvarchar TransactionReference
+        datetime2 PaymentDate
+        datetime2 CreatedAt
     }
 ```
 
@@ -180,6 +193,20 @@ erDiagram
 - Deleting a product referenced by an order item is restricted.
 - `UnitPrice` stores the price used for the order item, preserving the order-time price if the product price changes later.
 
+### 3.9 Payments
+
+- Primary key: `PaymentId`.
+- Foreign key: `OrderId` references `Orders(OrderId)`.
+- `OrderId` has a unique index, enforcing at most one payment per order.
+- `PaymentMethod` is required. Allowed values: `CashOnDelivery` and `SimulatedOnline`.
+- `Amount` uses `decimal(18,2)` and must be greater than zero.
+- `PaymentStatus` defaults to `Pending`.
+- Allowed payment statuses: `Pending`, `Successful`, `Failed`, and `Refunded`.
+- `TransactionReference` is optional (maximum 100 characters).
+- `PaymentDate` is optional.
+- `CreatedAt` defaults to the UTC database time.
+- Deleting an order cascades to its payment record.
+
 ## 4. Relationships and Cardinality
 
 | Parent | Child | Relationship | Delete behavior |
@@ -191,6 +218,7 @@ erDiagram
 | Products | CartItems | One product to many cart items | Restrict |
 | Customers | Orders | One customer to many orders | Restrict |
 | Orders | OrderItems | One order to many order items | Cascade |
+| Orders | Payments | One order to zero-or-one payment | Cascade |
 | Products | OrderItems | One product to many order items | Restrict |
 
 ## 5. Indexes and Constraints
@@ -204,6 +232,7 @@ erDiagram
 - `Carts.UserId`
 - `CartItems(CartId, ProductId)`
 - `OrderItems(OrderId, ProductId)`
+- `Payments.OrderId`
 
 ### Additional indexes
 
@@ -219,6 +248,9 @@ erDiagram
 - `Orders.TotalAmount`: zero or greater.
 - `OrderItems.Quantity`: greater than zero.
 - `OrderItems.UnitPrice`: greater than zero.
+- `Payments.Amount`: greater than zero.
+- `Payments.PaymentMethod`: `CashOnDelivery` or `SimulatedOnline`.
+- `Payments.PaymentStatus`: `Pending`, `Successful`, `Failed`, or `Refunded`.
 
 Primary keys and foreign keys enforce entity identity and referential integrity. Required fields and maximum lengths are configured in the EF Core model.
 
@@ -230,4 +262,6 @@ Primary keys and foreign keys enforce entity identity and referential integrity.
 - A unique `(CartId, ProductId)` index ensures one row per product in a cart. Adding an existing product increases its quantity.
 - Cart totals use the current product price.
 - OrderItems stores `UnitPrice` as an order-time price snapshot.
+- Each order can have at most one payment record, enforced by a unique index on `Payments.OrderId`.
+- Payment records preserve the payment method, amount, status, and optional transaction reference.
 - Schema changes are maintained through Entity Framework Core migrations.

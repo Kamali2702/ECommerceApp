@@ -1,4 +1,4 @@
-﻿<section class="cart-section">
+<section class="cart-section">
   <header class="cart-header">
     <div>
       <h1>Shopping Cart</h1>
@@ -23,7 +23,7 @@
               <article class="cart-item">
                 <div class="item-details">
                   <h2>{{ item.productName }}</h2>
-                  <p>Unit price: ₹{{ item.unitPrice | number:'1.2-2' }}</p>
+                  <p>Unit price: &#8377;{{ item.unitPrice | number:'1.2-2' }}</p>
                   <p>Available stock: {{ item.availableStock }}</p>
                 </div>
 
@@ -40,7 +40,7 @@
                 </div>
 
                 <div class="item-total">
-                  <strong>₹{{ item.lineTotal | number:'1.2-2' }}</strong>
+                  <strong>&#8377;{{ item.lineTotal | number:'1.2-2' }}</strong>
                   <button type="button" class="remove-button"
                     (click)="removeItem(item.cartItemId)">
                     Remove
@@ -55,9 +55,10 @@
             <p>Total items: <strong>{{ cart.totalItems }}</strong></p>
             <div class="summary-total">
               <span>Cart Total</span>
-              <strong>₹{{ cart.totalAmount | number:'1.2-2' }}</strong>
+              <strong>&#8377;{{ cart.totalAmount | number:'1.2-2' }}</strong>
             </div>
             <p class="summary-note">Stock is validated by the server when you update your cart.</p>
+            <a routerLink="/checkout" class="checkout-link">Proceed to Checkout</a>
           </aside>
         </div>
       } @else {

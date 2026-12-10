@@ -221,6 +221,60 @@ namespace ECommerceApp.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ECommerceApp.Api.Models.Payment", b =>
+                {
+                    b.Property<int>("PaymentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("PaymentId"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("PaymentDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PaymentMethod")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("PaymentStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("Pending");
+
+                    b.Property<string>("TransactionReference")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("PaymentId");
+
+                    b.HasIndex("OrderId")
+                        .IsUnique();
+
+                    b.ToTable("Payments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Payments_Amount", "[Amount] > 0");
+
+                            t.HasCheckConstraint("CK_Payments_PaymentMethod", "[PaymentMethod] IN ('CashOnDelivery', 'SimulatedOnline')");
+
+                            t.HasCheckConstraint("CK_Payments_PaymentStatus", "[PaymentStatus] IN ('Pending', 'Successful', 'Failed', 'Refunded')");
+                        });
+                });
+
             modelBuilder.Entity("ECommerceApp.Api.Models.Product", b =>
                 {
                     b.Property<int>("ProductId")
@@ -386,6 +440,17 @@ namespace ECommerceApp.Api.Migrations
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("ECommerceApp.Api.Models.Payment", b =>
+                {
+                    b.HasOne("ECommerceApp.Api.Models.Order", "Order")
+                        .WithOne("Payment")
+                        .HasForeignKey("ECommerceApp.Api.Models.Payment", "OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Order");
+                });
+
             modelBuilder.Entity("ECommerceApp.Api.Models.Product", b =>
                 {
                     b.HasOne("ECommerceApp.Api.Models.Category", "Category")
@@ -425,6 +490,8 @@ namespace ECommerceApp.Api.Migrations
             modelBuilder.Entity("ECommerceApp.Api.Models.Order", b =>
                 {
                     b.Navigation("OrderItems");
+
+                    b.Navigation("Payment");
                 });
 
             modelBuilder.Entity("ECommerceApp.Api.Models.Product", b =>

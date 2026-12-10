@@ -1,0 +1,121 @@
+<section class="checkout-section">
+  @if (completedOrder(); as order) {
+    <div class="confirmation-card">
+      <div class="confirmation-icon">?</div>
+      <h1>Order placed successfully!</h1>
+      <p>Your order has been received.</p>
+
+      <div class="order-details">
+        <p>Order ID: <strong>#{{ order.orderId }}</strong></p>
+        <p>Order date: {{ order.orderDate | date:'medium' }}</p>
+        <p>Status: <strong>{{ order.orderStatus }}</strong></p>
+        <p>Payment method: <strong>{{ order.payment.paymentMethod }}</strong></p>
+        <p>Payment status: <strong>{{ order.payment.paymentStatus }}</strong></p>
+
+        <div class="order-total">
+          <span>Order Total</span>
+          <strong>?{{ order.totalAmount | number:'1.2-2' }}</strong>
+        </div>
+
+        <h2>Items</h2>
+        @for (item of order.items; track item.productId) {
+          <div class="order-item">
+            <span>{{ item.productName }} × {{ item.quantity }}</span>
+            <strong>?{{ item.lineTotal | number:'1.2-2' }}</strong>
+          </div>
+        }
+      </div>
+
+      <a routerLink="/products" class="primary-link">Continue Shopping</a>
+    </div>
+  } @else {
+    <header class="checkout-header">
+      <h1>Checkout</h1>
+      <p>Choose your payment method to place your order.</p>
+    </header>
+
+    <app-shared-message
+      [message]="errorMessage() ?? ''"
+      type="error"
+    />
+
+    @if (cartService.cart$ | async; as cart) {
+      @if (cart.items.length > 0) {
+        <div class="checkout-layout">
+          <form
+            class="checkout-form"
+            [formGroup]="checkoutForm"
+            (ngSubmit)="submitCheckout()"
+          >
+            <h2>Payment Method</h2>
+
+            <label class="payment-option">
+              <input
+                type="radio"
+                formControlName="paymentMethod"
+                value="CashOnDelivery"
+              />
+              <span>
+                <strong>Cash on Delivery</strong>
+                <small>Pay when your order is delivered.</small>
+              </span>
+            </label>
+
+            <label class="payment-option">
+              <input
+                type="radio"
+                formControlName="paymentMethod"
+                value="SimulatedOnline"
+              />
+              <span>
+                <strong>Online Payment (Simulation)</strong>
+                <small>Use the simulated online payment service.</small>
+              </span>
+            </label>
+
+            @if (
+              checkoutForm.controls.paymentMethod.invalid &&
+              checkoutForm.controls.paymentMethod.touched
+            ) {
+              <p class="validation-error">
+                Please select a payment method.
+              </p>
+            }
+
+            <button
+              type="submit"
+              [disabled]="checkoutForm.invalid || isSubmitting()"
+            >
+              {{ isSubmitting() ? 'Processing...' : 'Place Order' }}
+            </button>
+          </form>
+
+          <aside class="order-summary">
+            <h2>Order Summary</h2>
+            <p>Total items: <strong>{{ cart.totalItems }}</strong></p>
+
+            @for (item of cart.items; track item.cartItemId) {
+              <div class="summary-item">
+                <span>{{ item.productName }} × {{ item.quantity }}</span>
+                <strong>?{{ item.lineTotal | number:'1.2-2' }}</strong>
+              </div>
+            }
+
+            <div class="summary-total">
+              <span>Total Amount</span>
+              <strong>?{{ cart.totalAmount | number:'1.2-2' }}</strong>
+            </div>
+          </aside>
+        </div>
+      } @else {
+        <div class="empty-checkout">
+          <h2>Your cart is empty</h2>
+          <p>Add products before proceeding to checkout.</p>
+          <a routerLink="/products">Explore Products</a>
+        </div>
+      }
+    } @else {
+      <p>Loading your order summary...</p>
+    }
+  }
+</section>

@@ -16,6 +16,7 @@ public class ECommerceDbContext : DbContext
     public DbSet<Product> Products => Set<Product>();
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+    public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<Cart> Carts => Set<Cart>();
     public DbSet<CartItem> CartItems => Set<CartItem>();
 
@@ -221,6 +222,24 @@ public class ECommerceDbContext : DbContext
                 .WithMany(p => p.OrderItems)
                 .HasForeignKey(oi => oi.ProductId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Payment>(entity =>
+        {
+            entity.ToTable("Payments", t =>
+            {
+                t.HasCheckConstraint("CK_Payments_Amount", "[Amount] > 0");
+                t.HasCheckConstraint("CK_Payments_PaymentMethod", "[PaymentMethod] IN ('CashOnDelivery', 'SimulatedOnline')");
+                t.HasCheckConstraint("CK_Payments_PaymentStatus", "[PaymentStatus] IN ('Pending', 'Successful', 'Failed', 'Refunded')");
+            });
+            entity.HasKey(p => p.PaymentId);
+            entity.Property(p => p.PaymentMethod).IsRequired().HasMaxLength(30);
+            entity.Property(p => p.Amount).IsRequired().HasPrecision(18, 2);
+            entity.Property(p => p.PaymentStatus).IsRequired().HasMaxLength(20).HasDefaultValue("Pending");
+            entity.Property(p => p.TransactionReference).HasMaxLength(100);
+            entity.Property(p => p.CreatedAt).IsRequired().HasDefaultValueSql("SYSUTCDATETIME()");
+            entity.HasIndex(p => p.OrderId).IsUnique();
+            entity.HasOne(p => p.Order).WithOne(o => o.Payment).HasForeignKey<Payment>(p => p.OrderId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

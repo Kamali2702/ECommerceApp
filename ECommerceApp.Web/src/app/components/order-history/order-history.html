@@ -1,0 +1,111 @@
+<section class="order-history">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">YOUR ACCOUNT</span>
+      <h1>Order History</h1>
+      <p>View your purchases and track their status.</p>
+    </div>
+    <a routerLink="/customer-dashboard" class="back-link">Back to Dashboard</a>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="message error-message" role="alert">{{ errorMessage() }}</div>
+  }
+
+  @if (successMessage()) {
+    <div class="message success-message" role="status">{{ successMessage() }}</div>
+  }
+
+  @if (isLoading()) {
+    <p class="state-message">Loading your orders...</p>
+  } @else if (orders().length === 0) {
+    <div class="empty-state">
+      <h2>No orders yet</h2>
+      <p>Your placed orders will appear here.</p>
+      <a routerLink="/products" class="primary-link">Explore Products</a>
+    </div>
+  } @else {
+    <div class="orders-list">
+      @for (order of orders(); track order.orderId) {
+        <article class="order-card">
+          <div class="order-heading">
+            <div>
+              <span class="order-label">ORDER</span>
+              <h2>#{{ order.orderId }}</h2>
+              <p>{{ order.orderDate | date:'medium' }}</p>
+            </div>
+            <span class="status" [attr.data-status]="order.orderStatus">
+              {{ order.orderStatus }}
+            </span>
+          </div>
+
+          <div class="order-summary">
+            <div>
+              <span class="summary-label">Items</span>
+              <strong>{{ order.items.length }}</strong>
+            </div>
+            <div>
+              <span class="summary-label">Total</span>
+              <strong>{{ order.totalAmount | currency:'INR':'symbol':'1.2-2' }}</strong>
+            </div>
+            <div>
+              <span class="summary-label">Payment</span>
+              <strong>{{ order.payment.paymentStatus }}</strong>
+            </div>
+          </div>
+
+          <div class="order-actions">
+            <button
+              type="button"
+              class="details-button"
+              (click)="viewDetails(order.orderId)">
+              {{ selectedOrder()?.orderId === order.orderId ? 'Hide Details' : 'View Details' }}
+            </button>
+
+            @if (canCancel(order)) {
+              <button
+                type="button"
+                class="cancel-button"
+                [disabled]="cancellingOrderId() === order.orderId"
+                (click)="cancelOrder(order.orderId)">
+                {{ cancellingOrderId() === order.orderId ? 'Cancelling...' : 'Cancel Order' }}
+              </button>
+            }
+          </div>
+
+          @if (selectedOrder()?.orderId === order.orderId) {
+            <div class="order-details">
+              <h3>Order Items</h3>
+              @for (item of selectedOrder()!.items; track item.productId) {
+                <div class="item-row">
+                  <div>
+                    <strong>{{ item.productName }}</strong>
+                    <span>{{ item.quantity }} &times; {{ item.unitPrice | currency:'INR':'symbol':'1.2-2' }}</span>
+                  </div>
+                  <strong>{{ item.lineTotal | currency:'INR':'symbol':'1.2-2' }}</strong>
+                </div>
+              }
+
+              <div class="payment-details">
+                <h3>Payment Details</h3>
+                <p>Method: {{ selectedOrder()!.payment.paymentMethod }}</p>
+                <p>Status: {{ selectedOrder()!.payment.paymentStatus }}</p>
+                @if (selectedOrder()!.payment.transactionReference) {
+                  <p>Reference: {{ selectedOrder()!.payment.transactionReference }}</p>
+                }
+              </div>
+            </div>
+          }
+        </article>
+      }
+    </div>
+  }
+
+  @if (isLoadingDetails()) {
+    <p class="state-message">Loading order details...</p>
+  }
+
+  @if (detailsError()) {
+    <div class="message error-message" role="alert">{{ detailsError() }}</div>
+  }
+</section>
