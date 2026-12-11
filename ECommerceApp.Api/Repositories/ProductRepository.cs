@@ -20,6 +20,7 @@ public class ProductRepository : IProductRepository
         return await _context.Products
             .AsNoTracking()
             .Include(p => p.Category)
+            .Include(p => p.Inventory)
             .OrderBy(p => p.ProductId)
             .ToListAsync(cancellationToken);
     }
@@ -29,6 +30,7 @@ public class ProductRepository : IProductRepository
         return await _context.Products
             .AsNoTracking()
             .Include(p => p.Category)
+            .Include(p => p.Inventory)
             .FirstOrDefaultAsync(p => p.ProductId == productId, cancellationToken);
     }
 
@@ -36,6 +38,7 @@ public class ProductRepository : IProductRepository
     {
         return _context.Products
             .Include(p => p.Category)
+            .Include(p => p.Inventory)
             .FirstOrDefaultAsync(p => p.ProductId == productId, cancellationToken);
     }
 
@@ -57,6 +60,7 @@ public class ProductRepository : IProductRepository
         var query = _context.Products
             .AsNoTracking()
             .Include(p => p.Category)
+            .Include(p => p.Inventory)
             .AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(request.SearchTerm))
@@ -131,6 +135,7 @@ public class ProductRepository : IProductRepository
         return await _context.Products
             .AsNoTracking()
             .Include(p => p.Category)
+            .Include(p => p.Inventory)
             .FirstAsync(p => p.ProductId == product.ProductId, cancellationToken);
     }
 

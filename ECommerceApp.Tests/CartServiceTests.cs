@@ -72,6 +72,24 @@ public class CartServiceTests
         context.Products.AddRange(firstProduct, secondProduct);
         await context.SaveChangesAsync();
 
+        context.Inventories.AddRange(
+            new Inventory
+            {
+                ProductId = firstProduct.ProductId,
+                AvailableStock = 10,
+                ReorderLevel = 5,
+                LastUpdatedAt = DateTime.UtcNow
+            },
+            new Inventory
+            {
+                ProductId = secondProduct.ProductId,
+                AvailableStock = 5,
+                ReorderLevel = 5,
+                LastUpdatedAt = DateTime.UtcNow
+            });
+
+        await context.SaveChangesAsync();
+
         return new TestDatabase(
             connection,
             context,

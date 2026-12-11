@@ -1,4 +1,4 @@
-﻿<header class="navbar">
+<header class="navbar">
   <div class="navbar-inner">
     <a class="brand" routerLink="/products" aria-label="ECommerceApp home">
       <span class="brand-mark" aria-hidden="true"></span>
@@ -12,6 +12,7 @@
           <a routerLink="/products" routerLinkActive="active">Products</a>
           <a routerLink="/products/new" routerLinkActive="active">Add Product</a>
           <a routerLink="/categories" routerLinkActive="active">Categories</a>
+          <a routerLink="/inventory" routerLinkActive="active">Inventory</a>
           <a routerLink="/status" routerLinkActive="active">System Status</a>
         }
 
@@ -37,4 +38,3 @@
 <main class="container" [class.auth-layout]="!authService.isAuthenticated()">
   <router-outlet></router-outlet>
 </main>
-

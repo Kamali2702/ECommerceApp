@@ -146,6 +146,34 @@ namespace ECommerceApp.Api.Migrations
                     b.ToTable("Customers", (string)null);
                 });
 
+            modelBuilder.Entity("ECommerceApp.Api.Models.Inventory", b =>
+                {
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AvailableStock")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("LastUpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<int>("ReorderLevel")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(5);
+
+                    b.HasKey("ProductId");
+
+                    b.ToTable("Inventories", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Inventories_AvailableStock", "[AvailableStock] >= 0");
+
+                            t.HasCheckConstraint("CK_Inventories_ReorderLevel", "[ReorderLevel] >= 0");
+                        });
+                });
+
             modelBuilder.Entity("ECommerceApp.Api.Models.Order", b =>
                 {
                     b.Property<int>("OrderId")
@@ -410,6 +438,17 @@ namespace ECommerceApp.Api.Migrations
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("ECommerceApp.Api.Models.Inventory", b =>
+                {
+                    b.HasOne("ECommerceApp.Api.Models.Product", "Product")
+                        .WithOne("Inventory")
+                        .HasForeignKey("ECommerceApp.Api.Models.Inventory", "ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Product");
+                });
+
             modelBuilder.Entity("ECommerceApp.Api.Models.Order", b =>
                 {
                     b.HasOne("ECommerceApp.Api.Models.Customer", "Customer")
@@ -497,6 +536,8 @@ namespace ECommerceApp.Api.Migrations
             modelBuilder.Entity("ECommerceApp.Api.Models.Product", b =>
                 {
                     b.Navigation("CartItems");
+
+                    b.Navigation("Inventory");
 
                     b.Navigation("OrderItems");
                 });

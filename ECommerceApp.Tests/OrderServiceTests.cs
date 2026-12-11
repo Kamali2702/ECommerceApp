@@ -93,6 +93,16 @@ public class OrderServiceTests
         context.Products.Add(product);
         await context.SaveChangesAsync();
 
+        context.Inventories.Add(new Inventory
+        {
+            ProductId = product.ProductId,
+            AvailableStock = stockQuantity,
+            ReorderLevel = 5,
+            LastUpdatedAt = DateTime.UtcNow
+        });
+
+        await context.SaveChangesAsync();
+
         var cart = new Cart
         {
             UserId = user.UserId,

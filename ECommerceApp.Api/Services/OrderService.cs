@@ -53,6 +53,7 @@ public class OrderService : IOrderService
             var cart = await _context.Carts
                 .Include(c => c.Items)
                     .ThenInclude(i => i.Product)
+                        .ThenInclude(p => p!.Inventory)
                 .FirstOrDefaultAsync(c => c.UserId == userId, cancellationToken);
 
             if (cart is null || cart.Items.Count == 0)
@@ -65,7 +66,8 @@ public class OrderService : IOrderService
                         "A product in your cart is no longer available.");
 
                 if (item.Quantity <= 0 ||
-                    item.Product.StockQuantity < item.Quantity)
+                    item.Product.Inventory is null ||
+                    item.Product.Inventory.AvailableStock < item.Quantity)
                 {
                     throw new InvalidOperationException(
                         $"Insufficient stock for {item.Product.ProductName}.");
@@ -110,7 +112,12 @@ public class OrderService : IOrderService
 
             foreach (var item in cart.Items)
             {
-                item.Product!.StockQuantity -= item.Quantity;
+                var inventory = item.Product!.Inventory!;
+
+                inventory.AvailableStock -= item.Quantity;
+                inventory.LastUpdatedAt = DateTime.UtcNow;
+
+                item.Product.StockQuantity = inventory.AvailableStock;
             }
 
             _context.CartItems.RemoveRange(cart.Items);
@@ -244,6 +251,7 @@ public class OrderService : IOrderService
                     order.CustomerId == customerId.Value)
                 .Include(order => order.OrderItems)
                     .ThenInclude(item => item.Product)
+                    .ThenInclude(product => product!.Inventory)
                 .Include(order => order.Payment)
                 .FirstOrDefaultAsync(cancellationToken);
 
@@ -260,7 +268,15 @@ public class OrderService : IOrderService
                     throw new InvalidOperationException(
                         $"Product {item.ProductId} was not found.");
 
-                item.Product.StockQuantity += item.Quantity;
+                if (item.Product.Inventory is null)
+                    throw new InvalidOperationException(
+                        $"Inventory for product {item.ProductId} was not found.");
+
+                item.Product.Inventory.AvailableStock += item.Quantity;
+                item.Product.Inventory.LastUpdatedAt = DateTime.UtcNow;
+
+                item.Product.StockQuantity =
+                    item.Product.Inventory.AvailableStock;
             }
 
             order.OrderStatus = "Cancelled";

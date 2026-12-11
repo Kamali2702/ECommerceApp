@@ -1,4 +1,4 @@
-﻿using ECommerceApp.Api.DTOs;
+using ECommerceApp.Api.DTOs;
 using ECommerceApp.Api.Interfaces;
 using ECommerceApp.Api.Models;
 
@@ -44,7 +44,7 @@ public class CartService : ICartService
         if (product is null)
             throw new KeyNotFoundException("Product was not found.");
 
-        if (product.StockQuantity < request.Quantity)
+        if ((product.Inventory?.AvailableStock ?? 0) < request.Quantity)
             throw new InvalidOperationException("Requested quantity exceeds available stock.");
 
         var cart = await _cartRepository.GetByUserIdAsync(userId, cancellationToken);
@@ -68,7 +68,7 @@ public class CartService : ICartService
         {
             var newQuantity = existingItem.Quantity + request.Quantity;
 
-            if (newQuantity > product.StockQuantity)
+            if (newQuantity > (product.Inventory?.AvailableStock ?? 0))
                 throw new InvalidOperationException("Requested quantity exceeds available stock.");
 
             existingItem.Quantity = newQuantity;
@@ -115,7 +115,7 @@ public class CartService : ICartService
         if (item is null || item.Product is null)
             throw new KeyNotFoundException("Cart item was not found.");
 
-        if (request.Quantity > item.Product.StockQuantity)
+        if (request.Quantity > (item.Product.Inventory?.AvailableStock ?? 0))
             throw new InvalidOperationException("Requested quantity exceeds available stock.");
 
         item.Quantity = request.Quantity;
@@ -174,7 +174,7 @@ public class CartService : ICartService
                 UnitPrice = i.Product.Price,
                 Quantity = i.Quantity,
                 LineTotal = i.Product.Price * i.Quantity,
-                AvailableStock = i.Product.StockQuantity
+                AvailableStock = i.Product!.Inventory?.AvailableStock ?? 0
             })
             .ToList();
 

@@ -35,7 +35,13 @@ public static class DbInitializer
                 ProductName = "Laptop",
                 Description = "Development Laptop",
                 Price = 55000.00m,
-                StockQuantity = 12
+                StockQuantity = 12,
+                Inventory = new Inventory
+                {
+                    AvailableStock = 12,
+                    ReorderLevel = 5,
+                    LastUpdatedAt = DateTime.UtcNow
+                }
             },
             new()
             {
@@ -43,7 +49,13 @@ public static class DbInitializer
                 ProductName = "Keyboard",
                 Description = "Mechanical Keyboard",
                 Price = 1500.00m,
-                StockQuantity = 35
+                StockQuantity = 35,
+                Inventory = new Inventory
+                {
+                    AvailableStock = 35,
+                    ReorderLevel = 5,
+                    LastUpdatedAt = DateTime.UtcNow
+                }
             },
             new()
             {
@@ -51,7 +63,13 @@ public static class DbInitializer
                 ProductName = "Wireless Mouse",
                 Description = "Ergonomic Wireless Mouse",
                 Price = 950.00m,
-                StockQuantity = 40
+                StockQuantity = 40,
+                Inventory = new Inventory
+                {
+                    AvailableStock = 40,
+                    ReorderLevel = 5,
+                    LastUpdatedAt = DateTime.UtcNow
+                }
             },
             new()
             {
@@ -59,7 +77,13 @@ public static class DbInitializer
                 ProductName = "27-inch Monitor",
                 Description = "4K IPS Developer Display",
                 Price = 24500.00m,
-                StockQuantity = 8
+                StockQuantity = 8,
+                Inventory = new Inventory
+                {
+                    AvailableStock = 8,
+                    ReorderLevel = 5,
+                    LastUpdatedAt = DateTime.UtcNow
+                }
             }
         };
 

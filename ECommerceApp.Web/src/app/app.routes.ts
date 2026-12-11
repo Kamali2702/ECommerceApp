@@ -49,6 +49,13 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./components/category-management/category-management')
         .then(m => m.CategoryManagementComponent)
+  },  {
+    path: 'inventory',
+    canActivate: [authGuard, roleGuard],
+    data: { roles: ['Admin'] },
+    loadComponent: () =>
+      import('./components/inventory-management/inventory-management')
+        .then(m => m.InventoryManagementComponent)
   },
   {
     path: 'cart',

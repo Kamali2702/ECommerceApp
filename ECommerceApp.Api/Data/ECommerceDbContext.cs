@@ -14,6 +14,7 @@ public class ECommerceDbContext : DbContext
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Product> Products => Set<Product>();
+    public DbSet<Inventory> Inventories => Set<Inventory>();
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<Payment> Payments => Set<Payment>();
@@ -121,6 +122,37 @@ public class ECommerceDbContext : DbContext
         });
 
 
+        modelBuilder.Entity<Inventory>(entity =>
+        {
+            entity.ToTable("Inventories", table =>
+            {
+                table.HasCheckConstraint(
+                    "CK_Inventories_AvailableStock",
+                    "[AvailableStock] >= 0");
+
+                table.HasCheckConstraint(
+                    "CK_Inventories_ReorderLevel",
+                    "[ReorderLevel] >= 0");
+            });
+
+            entity.HasKey(i => i.ProductId);
+
+            entity.Property(i => i.AvailableStock)
+                .IsRequired();
+
+            entity.Property(i => i.ReorderLevel)
+                .IsRequired()
+                .HasDefaultValue(5);
+
+            entity.Property(i => i.LastUpdatedAt)
+                .IsRequired()
+                .HasDefaultValueSql("SYSUTCDATETIME()");
+
+            entity.HasOne(i => i.Product)
+                .WithOne(p => p.Inventory)
+                .HasForeignKey<Inventory>(i => i.ProductId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
         modelBuilder.Entity<Cart>(entity =>
         {
             entity.ToTable("Carts");

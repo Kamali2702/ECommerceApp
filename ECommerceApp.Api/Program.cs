@@ -108,6 +108,8 @@ builder.Services.AddSwaggerGen(options =>
 
 builder.Services.AddScoped<IPaymentSimulator, PaymentSimulator>();
 builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddScoped<IInventoryService, InventoryService>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
 var app = builder.Build();
 
 if (!EF.IsDesignTime && app.Environment.IsDevelopment())

@@ -1,0 +1,186 @@
+<section class="inventory-page">
+  <div class="page-heading">
+    <div>
+      <span class="eyebrow">STORE OPERATIONS</span>
+      <h1>Inventory Management</h1>
+      <p>Monitor available stock and make inventory adjustments.</p>
+    </div>
+
+    <button
+      type="button"
+      class="secondary"
+      (click)="loadInventory()"
+      [disabled]="isLoading()"
+    >
+      {{ isLoading() ? 'Loading...' : 'Refresh Inventory' }}
+    </button>
+  </div>
+
+  <app-shared-message
+    [message]="successMessage()"
+    type="success"
+  />
+
+  <app-shared-message
+    [message]="errorMessage()"
+    type="error"
+  />
+
+  <div class="inventory-summary">
+    <article class="summary-card">
+      <span>Total Products</span>
+      <strong>{{ inventory().length }}</strong>
+    </article>
+
+    <article class="summary-card warning-summary">
+      <span>Low Stock Products</span>
+      <strong>{{ lowStockCount() }}</strong>
+    </article>
+
+    <article class="summary-card">
+      <span>Total Available Units</span>
+      <strong>
+        {{ inventory().reduce(
+          (total, item) => total + item.availableStock, 0
+        ) }}
+      </strong>
+    </article>
+  </div>
+
+  @if (selectedProduct(); as selected) {
+    <section class="adjustment-card">
+      <div class="adjustment-heading">
+        <div>
+          <h2>Adjust Stock</h2>
+          <p>
+            Product: <strong>{{ selected.productName }}</strong>
+            · Current stock: <strong>{{ selected.availableStock }}</strong>
+          </p>
+        </div>
+      </div>
+
+      <form (ngSubmit)="saveAdjustment()">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="adjustmentType">Adjustment Type</label>
+            <select
+              id="adjustmentType"
+              name="adjustmentType"
+              [(ngModel)]="adjustmentType"
+              required
+            >
+              <option value="Increase">Increase Stock</option>
+              <option value="Decrease">Decrease Stock</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="quantity">Quantity</label>
+            <input
+              id="quantity"
+              name="quantity"
+              type="number"
+              [(ngModel)]="quantity"
+              min="1"
+              step="1"
+              required
+            />
+          </div>
+
+          <div class="form-group reason-group">
+            <label for="reason">Adjustment Reason</label>
+            <textarea
+              id="reason"
+              name="reason"
+              [(ngModel)]="reason"
+              minlength="3"
+              maxlength="250"
+              rows="3"
+              required
+              placeholder="Example: New stock received"
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" [disabled]="isSaving()">
+            {{ isSaving() ? 'Updating...' : 'Confirm Adjustment' }}
+          </button>
+
+          <button
+            type="button"
+            class="secondary"
+            (click)="cancelAdjustment()"
+            [disabled]="isSaving()"
+          >
+            Cancel
+          </button>
+        </div>
+      </form>
+    </section>
+  }
+
+  <section class="inventory-list-card">
+    <div class="list-heading">
+      <div>
+        <h2>Inventory Details</h2>
+        <p>Current stock levels for all products.</p>
+      </div>
+      <span class="product-count">{{ inventory().length }} products</span>
+    </div>
+
+    @if (isLoading()) {
+      <p class="loading-message" role="status">Loading inventory...</p>
+    } @else if (inventory().length === 0) {
+      <p class="empty-message">No inventory records found.</p>
+    } @else {
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Category</th>
+              <th>Price</th>
+              <th>Available Stock</th>
+              <th>Reorder Level</th>
+              <th>Status</th>
+              <th>Last Updated</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (item of inventory(); track item.productId) {
+              <tr>
+                <td class="product-name">{{ item.productName }}</td>
+                <td>{{ item.categoryName }}</td>
+                <td>{{ item.price | currency:'INR':'symbol':'1.0-2' }}</td>
+                <td class="stock-number">{{ item.availableStock }}</td>
+                <td>{{ item.reorderLevel }}</td>
+                <td>
+                  @if (item.availableStock === 0) {
+                    <span class="stock-status out-of-stock">Out of Stock</span>
+                  } @else if (item.isLowStock) {
+                    <span class="stock-status low-stock">Low Stock</span>
+                  } @else {
+                    <span class="stock-status in-stock">In Stock</span>
+                  }
+                </td>
+                <td>{{ item.lastUpdatedAt | date:'medium' }}</td>
+                <td>
+                  <button
+                    type="button"
+                    class="adjust-button"
+                    (click)="openAdjustment(item)"
+                  >
+                    Adjust
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</section>

@@ -1,18 +1,146 @@
-﻿<section class="admin-dashboard">
+<section class="admin-dashboard">
   <div class="admin-hero">
     <div class="hero-content">
       <span class="eyebrow">ADMINISTRATION WORKSPACE</span>
       <h1>Admin Dashboard</h1>
-      <p>Welcome back, {{ authService.currentUser()?.email }}. Manage your store operations from one central workspace.</p>
-      <span class="admin-badge"><span class="status-dot"></span> Administrator access</span>
+      <p>
+        Welcome back, {{ authService.currentUser()?.email }}.
+        Manage your store operations from one central workspace.
+      </p>
+      <span class="admin-badge">
+        <span class="status-dot"></span>
+        Administrator access
+      </span>
     </div>
+
     <div class="hero-decoration" aria-hidden="true">
       <div class="hero-orbit"></div>
       <div class="hero-symbol">E</div>
     </div>
   </div>
 
-  <div class="section-heading">
+  <section class="dashboard-overview" aria-labelledby="overview-title">
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">STORE PERFORMANCE</span>
+        <h2 id="overview-title">Business Overview</h2>
+        <p>Live inventory and product information.</p>
+      </div>
+
+      <button
+        type="button"
+        class="refresh-button"
+        (click)="loadDashboard()"
+        [disabled]="loading()"
+      >
+        {{ loading() ? 'Loading...' : 'Refresh Data' }}
+      </button>
+    </div>
+
+    @if (loading()) {
+      <div class="dashboard-message" role="status">
+        Loading dashboard information...
+      </div>
+    } @else if (errorMessage()) {
+      <div class="dashboard-error" role="alert">
+        <p>{{ errorMessage() }}</p>
+        <button type="button" class="retry-button" (click)="loadDashboard()">
+          Try Again
+        </button>
+      </div>
+    } @else if (summary(); as data) {
+      <div class="metrics-grid">
+        <article class="metric-card">
+          <span class="metric-label">Total Products</span>
+          <strong class="metric-value">{{ data.totalProducts }}</strong>
+          <span class="metric-description">Products in your catalogue</span>
+        </article>
+
+        <article class="metric-card">
+          <span class="metric-label">Total Stock Units</span>
+          <strong class="metric-value">{{ data.totalStockUnits }}</strong>
+          <span class="metric-description">Available inventory units</span>
+        </article>
+
+        <article class="metric-card warning-metric">
+          <span class="metric-label">Low Stock Products</span>
+          <strong class="metric-value">{{ data.lowStockProducts }}</strong>
+          <span class="metric-description">Products at or below reorder level</span>
+        </article>
+
+        <article class="metric-card danger-metric">
+          <span class="metric-label">Out of Stock</span>
+          <strong class="metric-value">{{ data.outOfStockProducts }}</strong>
+          <span class="metric-description">Products with zero stock</span>
+        </article>
+
+        <article class="metric-card value-metric">
+          <span class="metric-label">Inventory Value</span>
+          <strong class="metric-value">
+            {{ data.totalInventoryValue | currency:'INR':'symbol':'1.0-0' }}
+          </strong>
+          <span class="metric-description">Value of available inventory</span>
+        </article>
+      </div>
+
+      <div class="dashboard-details-grid">
+        <article class="dashboard-panel">
+          <div class="panel-heading">
+            <div>
+              <h3>Products by Category</h3>
+              <p>Product distribution across categories</p>
+            </div>
+          </div>
+
+          @if (data.productsByCategory.length > 0) {
+            <div class="category-list">
+              @for (category of data.productsByCategory; track category.categoryId) {
+                <div class="category-row">
+                  <span>{{ category.categoryName }}</span>
+                  <strong>{{ category.productCount }}</strong>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="empty-message">No category data available.</p>
+          }
+        </article>
+
+        <article class="dashboard-panel">
+          <div class="panel-heading">
+            <div>
+              <h3>Low Stock Alerts</h3>
+              <p>Products that need stock attention</p>
+            </div>
+            <span class="alert-count">{{ data.lowStockItems.length }}</span>
+          </div>
+
+          @if (hasLowStock()) {
+            <p class="stock-alert-message">{{ stockAlertMessage() }}</p>
+
+            <div class="low-stock-list">
+              @for (item of data.lowStockItems; track item.productId) {
+                <div class="low-stock-row">
+                  <div>
+                    <strong>{{ item.productName }}</strong>
+                    <span>{{ item.categoryName }}</span>
+                  </div>
+                  <div class="stock-quantity">
+                    <strong>{{ item.availableStock }}</strong>
+                    <span>Reorder at {{ item.reorderLevel }}</span>
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="empty-message">All products have sufficient stock.</p>
+          }
+        </article>
+      </div>
+    }
+  </section>
+
+  <div class="section-heading management-heading">
     <div>
       <span class="eyebrow">STORE OPERATIONS</span>
       <h2>Management Overview</h2>
@@ -28,7 +156,7 @@
       </div>
       <h3>Product Management</h3>
       <p>View and manage your product catalogue, update product information and maintain your listings.</p>
-      <a routerLink="/products" class="management-link">View Products <span>→</span></a>
+      <a routerLink="/products" class="management-link">View Products <span>?</span></a>
     </article>
 
     <article class="management-card featured-card">
@@ -38,7 +166,7 @@
       </div>
       <h3>Add New Product</h3>
       <p>Expand your store catalogue by adding products with their details, pricing and stock information.</p>
-      <a routerLink="/products/new" class="management-link">Create Product <span>→</span></a>
+      <a routerLink="/products/new" class="management-link">Create Product <span>?</span></a>
     </article>
 
     <article class="management-card">
@@ -48,7 +176,7 @@
       </div>
       <h3>Category Management</h3>
       <p>Create and organize product categories to keep your store catalogue structured and easy to browse.</p>
-      <a routerLink="/categories" class="management-link">Manage Categories <span>→</span></a>
+      <a routerLink="/categories" class="management-link">Manage Categories <span>?</span></a>
     </article>
   </div>
 
@@ -56,7 +184,7 @@
     <div class="note-symbol">i</div>
     <div>
       <h3>Your store management workspace</h3>
-      <p>Use the management sections above to maintain products and categories. Additional operational summaries can be added when their supporting APIs are available.</p>
+      <p>Monitor product performance and inventory levels here. Use the management sections above to maintain your catalogue.</p>
     </div>
   </div>
 </section>

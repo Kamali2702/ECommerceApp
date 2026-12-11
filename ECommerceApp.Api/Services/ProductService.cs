@@ -100,7 +100,13 @@ public class ProductService : IProductService
             ProductName = trimmedName,
             Description = dto.Description.Trim(),
             Price = dto.Price,
-            StockQuantity = dto.StockQuantity
+            StockQuantity = dto.StockQuantity,
+            Inventory = new Inventory
+            {
+                AvailableStock = dto.StockQuantity,
+                ReorderLevel = 5,
+                LastUpdatedAt = DateTime.UtcNow
+            }
         };
 
         var created = await _productRepository.AddAsync(product, cancellationToken);
@@ -141,6 +147,11 @@ public class ProductService : IProductService
         product.Description = dto.Description.Trim();
         product.Price = dto.Price;
         product.StockQuantity = dto.StockQuantity;
+        if (product.Inventory is not null)
+        {
+            product.Inventory.AvailableStock = dto.StockQuantity;
+            product.Inventory.LastUpdatedAt = DateTime.UtcNow;
+        }
 
         await _productRepository.UpdateAsync(product, cancellationToken);
 
@@ -172,7 +183,7 @@ public class ProductService : IProductService
         ProductName = product.ProductName,
         Description = product.Description,
         Price = product.Price,
-        StockQuantity = product.StockQuantity,
+        StockQuantity = product.Inventory?.AvailableStock ?? product.StockQuantity,
         CreatedAt = product.CreatedAt
     };
 }

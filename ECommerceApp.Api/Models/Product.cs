@@ -11,6 +11,7 @@ public class Product
     public DateTime CreatedAt { get; set; }
 
     public Category? Category { get; set; }
+    public Inventory? Inventory { get; set; }
     public ICollection<OrderItem> OrderItems { get; set; } = new List<OrderItem>();
     public ICollection<CartItem> CartItems { get; set; } = new List<CartItem>();
 }
