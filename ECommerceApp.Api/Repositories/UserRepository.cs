@@ -18,11 +18,13 @@ public class UserRepository : IUserRepository
         string normalizedEmail,
         CancellationToken cancellationToken = default)
     {
+        var customerEmail = normalizedEmail.ToLowerInvariant();
+
         return await _context.Users.AnyAsync(
                    u => u.NormalizedEmail == normalizedEmail,
                    cancellationToken)
                || await _context.Customers.AnyAsync(
-                   c => c.Email.ToUpper() == normalizedEmail,
+                   c => c.Email == customerEmail,
                    cancellationToken);
     }
 
@@ -43,5 +45,13 @@ public class UserRepository : IUserRepository
         _context.Users.Add(user);
         await _context.SaveChangesAsync(cancellationToken);
         return user;
+    }
+
+    public async Task UpdateAsync(
+        User user,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        await _context.SaveChangesAsync(cancellationToken);
     }
 }

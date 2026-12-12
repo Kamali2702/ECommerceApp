@@ -131,7 +131,7 @@ public class ProductServiceTests
     [Fact]
     public async Task GetAllProductsAsync_ReturnsMappedDtosWithCategoryNames()
     {
-        var service = new ProductService(new FakeProductRepository());
+        var service = new ProductService(new FakeProductRepository(), Microsoft.Extensions.Logging.Abstractions.NullLogger<ProductService>.Instance);
 
         var result = await service.GetAllProductsAsync();
 
@@ -144,7 +144,7 @@ public class ProductServiceTests
     [Fact]
     public async Task GetProductByIdAsync_ReturnsNull_WhenIdIsInvalidOrMissing()
     {
-        var service = new ProductService(new FakeProductRepository());
+        var service = new ProductService(new FakeProductRepository(), Microsoft.Extensions.Logging.Abstractions.NullLogger<ProductService>.Instance);
 
         Assert.Null(await service.GetProductByIdAsync(0));
         Assert.Null(await service.GetProductByIdAsync(999));
@@ -153,7 +153,7 @@ public class ProductServiceTests
     [Fact]
     public async Task CreateProductAsync_ThrowsKeyNotFound_WhenCategoryDoesNotExist()
     {
-        var service = new ProductService(new FakeProductRepository());
+        var service = new ProductService(new FakeProductRepository(), Microsoft.Extensions.Logging.Abstractions.NullLogger<ProductService>.Instance);
 
         var dto = new CreateProductDto
         {
@@ -170,7 +170,7 @@ public class ProductServiceTests
     [Fact]
     public async Task CreateProductAsync_TrimsAndCreatesProduct_WhenValid()
     {
-        var service = new ProductService(new FakeProductRepository());
+        var service = new ProductService(new FakeProductRepository(), Microsoft.Extensions.Logging.Abstractions.NullLogger<ProductService>.Instance);
 
         var dto = new CreateProductDto
         {
@@ -192,7 +192,7 @@ public class ProductServiceTests
     [Fact]
     public async Task SearchProductsAsync_ReturnsFilteredAndMappedResults()
     {
-        var service = new ProductService(new FakeProductRepository());
+        var service = new ProductService(new FakeProductRepository(), Microsoft.Extensions.Logging.Abstractions.NullLogger<ProductService>.Instance);
 
         var request = new ProductSearchRequest
         {
@@ -216,7 +216,7 @@ public class ProductServiceTests
     [Fact]
     public async Task SearchProductsAsync_ThrowsArgumentException_ForInvalidRequests()
     {
-        var service = new ProductService(new FakeProductRepository());
+        var service = new ProductService(new FakeProductRepository(), Microsoft.Extensions.Logging.Abstractions.NullLogger<ProductService>.Instance);
 
         var invalidRequests = new[]
         {
@@ -241,7 +241,7 @@ public class ProductServiceTests
     [Fact]
     public async Task SearchProductsAsync_ThrowsArgumentNullException_WhenRequestIsNull()
     {
-        var service = new ProductService(new FakeProductRepository());
+        var service = new ProductService(new FakeProductRepository(), Microsoft.Extensions.Logging.Abstractions.NullLogger<ProductService>.Instance);
 
         await Assert.ThrowsAsync<ArgumentNullException>(
             () => service.SearchProductsAsync(null!));

@@ -4,6 +4,7 @@ using ECommerceApp.Api.Models;
 using ECommerceApp.Api.Services;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace ECommerceApp.Tests;
 
@@ -65,7 +66,7 @@ public class InventoryServiceTests
 
     private static InventoryService CreateService(ECommerceDbContext context)
     {
-        return new InventoryService(context);
+        return new InventoryService(context, NullLogger<InventoryService>.Instance);
     }
 
     [Fact]

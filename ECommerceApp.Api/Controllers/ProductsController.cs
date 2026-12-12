@@ -58,7 +58,7 @@ public class ProductsController : ControllerBase
         }
         catch (KeyNotFoundException ex)
         {
-            return BadRequest(new { message = ex.Message });
+            return NotFound(new { message = ex.Message });
         }
         catch (ArgumentException ex)
         {
@@ -80,7 +80,7 @@ public class ProductsController : ControllerBase
         }
         catch (KeyNotFoundException ex)
         {
-            return BadRequest(new { message = ex.Message });
+            return NotFound(new { message = ex.Message });
         }
         catch (ArgumentException ex)
         {

@@ -1,4 +1,4 @@
-using ECommerceApp.Api.DTOs;
+﻿using ECommerceApp.Api.DTOs;
 using ECommerceApp.Api.Interfaces;
 using ECommerceApp.Api.Models;
 
@@ -7,10 +7,14 @@ namespace ECommerceApp.Api.Services;
 public class CartService : ICartService
 {
     private readonly ICartRepository _cartRepository;
+    private readonly ILogger<CartService> _logger;
 
-    public CartService(ICartRepository cartRepository)
+    public CartService(
+        ICartRepository cartRepository,
+        ILogger<CartService> logger)
     {
         _cartRepository = cartRepository;
+        _logger = logger;
     }
 
     public async Task<CartDto> GetCartAsync(
@@ -20,6 +24,11 @@ public class CartService : ICartService
         ValidateUserId(userId);
 
         var cart = await _cartRepository.GetByUserIdAsync(userId, cancellationToken);
+
+        _logger.LogDebug(
+            "Cart retrieved for UserId {UserId}. CartExists: {CartExists}",
+            userId,
+            cart is not null);
 
         return cart is null ? EmptyCart() : MapToDto(cart);
     }
@@ -42,10 +51,23 @@ public class CartService : ICartService
             request.ProductId, cancellationToken);
 
         if (product is null)
+        {
+            _logger.LogWarning(
+                "Cart addition rejected. ProductId {ProductId} was not found.",
+                request.ProductId);
+
             throw new KeyNotFoundException("Product was not found.");
+        }
 
         if ((product.Inventory?.AvailableStock ?? 0) < request.Quantity)
+        {
+            _logger.LogWarning(
+                "Cart addition rejected due to insufficient stock. UserId {UserId}, ProductId {ProductId}",
+                userId,
+                request.ProductId);
+
             throw new InvalidOperationException("Requested quantity exceeds available stock.");
+        }
 
         var cart = await _cartRepository.GetByUserIdAsync(userId, cancellationToken);
 
@@ -69,7 +91,14 @@ public class CartService : ICartService
             var newQuantity = existingItem.Quantity + request.Quantity;
 
             if (newQuantity > (product.Inventory?.AvailableStock ?? 0))
+            {
+                _logger.LogWarning(
+                    "Cart quantity increase rejected due to insufficient stock. UserId {UserId}, ProductId {ProductId}",
+                    userId,
+                    request.ProductId);
+
                 throw new InvalidOperationException("Requested quantity exceeds available stock.");
+            }
 
             existingItem.Quantity = newQuantity;
         }
@@ -86,6 +115,12 @@ public class CartService : ICartService
 
         cart.UpdatedAt = DateTime.UtcNow;
         await _cartRepository.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation(
+            "Product added to cart. UserId {UserId}, ProductId {ProductId}, QuantityAdded {Quantity}",
+            userId,
+            request.ProductId,
+            request.Quantity);
 
         return MapToDto(cart);
     }
@@ -116,12 +151,25 @@ public class CartService : ICartService
             throw new KeyNotFoundException("Cart item was not found.");
 
         if (request.Quantity > (item.Product.Inventory?.AvailableStock ?? 0))
+        {
+            _logger.LogWarning(
+                "Cart item update rejected due to insufficient stock. UserId {UserId}, CartItemId {CartItemId}",
+                userId,
+                cartItemId);
+
             throw new InvalidOperationException("Requested quantity exceeds available stock.");
+        }
 
         item.Quantity = request.Quantity;
         cart.UpdatedAt = DateTime.UtcNow;
 
         await _cartRepository.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation(
+            "Cart item quantity updated. UserId {UserId}, CartItemId {CartItemId}, NewQuantity {Quantity}",
+            userId,
+            cartItemId,
+            request.Quantity);
 
         return MapToDto(cart);
     }
@@ -150,6 +198,11 @@ public class CartService : ICartService
 
         cart.UpdatedAt = DateTime.UtcNow;
         await _cartRepository.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation(
+            "Cart item removed. UserId {UserId}, CartItemId {CartItemId}",
+            userId,
+            cartItemId);
 
         return MapToDto(cart);
     }

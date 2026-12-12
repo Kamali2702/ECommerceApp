@@ -10,15 +10,18 @@ public class AuthService : IAuthService
     private readonly IUserRepository _userRepository;
     private readonly IPasswordHasher<User> _passwordHasher;
     private readonly IJwtTokenService _jwtTokenService;
+    private readonly ILogger<AuthService> _logger;
 
     public AuthService(
         IUserRepository userRepository,
         IPasswordHasher<User> passwordHasher,
-        IJwtTokenService jwtTokenService)
+        IJwtTokenService jwtTokenService,
+        ILogger<AuthService> logger)
     {
         _userRepository = userRepository;
         _passwordHasher = passwordHasher;
         _jwtTokenService = jwtTokenService;
+        _logger = logger;
     }
 
     public async Task<RegisterResponseDto> RegisterAsync(
@@ -42,8 +45,11 @@ public class AuthService : IAuthService
             throw new ArgumentException("Password must contain at least 8 characters.");
 
         if (await _userRepository.EmailExistsAsync(normalizedEmail, cancellationToken))
+        {
+            _logger.LogWarning("Registration rejected because the email is already registered.");
             throw new InvalidOperationException(
                 "An account with this email address already exists.");
+        }
 
         var customer = new Customer
         {
@@ -64,6 +70,11 @@ public class AuthService : IAuthService
         user.PasswordHash = _passwordHasher.HashPassword(user, dto.Password);
 
         var createdUser = await _userRepository.AddAsync(user, cancellationToken);
+
+        _logger.LogInformation(
+            "Customer registration completed. UserId: {UserId}, CustomerId: {CustomerId}",
+            createdUser.UserId,
+            createdUser.CustomerId);
 
         return new RegisterResponseDto
         {
@@ -89,6 +100,7 @@ public class AuthService : IAuthService
 
         if (user is null || !user.IsActive)
         {
+            _logger.LogWarning("Login rejected because the account is unavailable.");
             throw new UnauthorizedAccessException("Invalid email or password.");
         }
 
@@ -99,16 +111,29 @@ public class AuthService : IAuthService
 
         if (verificationResult == PasswordVerificationResult.Failed)
         {
+            _logger.LogWarning(
+                "Login rejected due to invalid credentials. UserId: {UserId}",
+                user.UserId);
+
             throw new UnauthorizedAccessException("Invalid email or password.");
         }
 
         if (verificationResult == PasswordVerificationResult.SuccessRehashNeeded)
         {
             user.PasswordHash = _passwordHasher.HashPassword(user, dto.Password);
-            // Rehash persistence can be added through a repository update method.
+            await _userRepository.UpdateAsync(user, cancellationToken);
+
+            _logger.LogInformation(
+                "Password hash upgraded after successful login. UserId: {UserId}",
+                user.UserId);
         }
 
         var generatedToken = _jwtTokenService.GenerateToken(user);
+
+        _logger.LogInformation(
+            "User login successful. UserId: {UserId}, Role: {Role}",
+            user.UserId,
+            user.Role);
 
         return new LoginResponseDto
         {

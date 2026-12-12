@@ -172,4 +172,164 @@ describe('ProductListComponent', () => {
       vi.unstubAllGlobals();
     }
   });
-});
+
+  it('should apply category, price and sorting filters', async () => {
+    const fixture = TestBed.createComponent(ProductListComponent);
+    await fixture.whenStable();
+
+    const component = fixture.componentInstance;
+    component.filterCategoryId.set(1);
+    component.minPrice.set(1000);
+    component.maxPrice.set(60000);
+    component.sortBy.set('price');
+    component.sortDirection.set('desc');
+
+    component.applyFilters();
+
+    expect(mock.searchProducts).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        categoryId: 1,
+        minPrice: 1000,
+        maxPrice: 60000,
+        sortBy: 'price',
+        sortDirection: 'desc',
+        pageNumber: 1
+      })
+    );
+  });
+
+  it('should change sorting and reject invalid sorting values', async () => {
+    const fixture = TestBed.createComponent(ProductListComponent);
+    await fixture.whenStable();
+
+    const component = fixture.componentInstance;
+    const initialCalls = mock.searchProducts.mock.calls.length;
+
+    component.changeSort('price');
+
+    expect(component.sortBy()).toBe('price');
+    expect(mock.searchProducts).toHaveBeenCalledTimes(initialCalls + 1);
+
+    const callsAfterValidSort = mock.searchProducts.mock.calls.length;
+    component.changeSort('invalid');
+
+    expect(mock.searchProducts).toHaveBeenCalledTimes(callsAfterValidSort);
+  });
+
+  it('should navigate to valid pages and reject invalid pages', async () => {
+    const fixture = TestBed.createComponent(ProductListComponent);
+    await fixture.whenStable();
+
+    const component = fixture.componentInstance;
+    component.totalPages.set(3);
+
+    component.goToPage(2);
+
+    expect(component.pageNumber()).toBe(2);
+    expect(mock.searchProducts).toHaveBeenLastCalledWith(
+      expect.objectContaining({ pageNumber: 2 })
+    );
+
+    const calls = mock.searchProducts.mock.calls.length;
+    component.goToPage(0);
+    component.goToPage(4);
+    component.goToPage(2);
+
+    expect(mock.searchProducts).toHaveBeenCalledTimes(calls);
+  });
+
+  it('should show an error when categories fail to load', async () => {
+    mock.getCategories.mockReturnValue(
+      throwError(() => new Error('Category network error'))
+    );
+
+    const fixture = TestBed.createComponent(ProductListComponent);
+    await fixture.whenStable();
+
+    expect(fixture.componentInstance.errorMessage())
+      .toBe('Unable to load categories.');
+  });
+
+  it('should reject invalid product details before updating', async () => {
+    const fixture = TestBed.createComponent(ProductListComponent);
+    await fixture.whenStable();
+
+    const component = fixture.componentInstance;
+    component.editProduct(sampleProducts[0]);
+    component.productName = '   ';
+    component.updateProduct();
+
+    expect(mock.updateProduct).not.toHaveBeenCalled();
+    expect(component.errorMessage())
+      .toBe('Enter valid product details before updating.');
+  });
+
+  it('should show an error when product update fails', async () => {
+    mock.updateProduct.mockReturnValue(
+      throwError(() => ({ error: { message: 'Update rejected' } }))
+    );
+
+    const fixture = TestBed.createComponent(ProductListComponent);
+    await fixture.whenStable();
+
+    const component = fixture.componentInstance;
+    component.editProduct(sampleProducts[0]);
+    component.productName = 'Updated Laptop';
+    component.updateProduct();
+
+    expect(component.errorMessage()).toBe('Update rejected');
+    expect(component.isSaving()).toBe(false);
+  });
+
+  it('should not delete a product when confirmation is cancelled', async () => {
+    vi.stubGlobal('confirm', () => false);
+
+    try {
+      const fixture = TestBed.createComponent(ProductListComponent);
+      await fixture.whenStable();
+
+      fixture.componentInstance.deleteProduct(sampleProducts[0]);
+
+      expect(mock.deleteProduct).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('should show an error when product deletion fails', async () => {
+    vi.stubGlobal('confirm', () => true);
+
+    try {
+      mock.deleteProduct.mockReturnValue(
+        throwError(() => ({ error: { message: 'Delete rejected' } }))
+      );
+
+      const fixture = TestBed.createComponent(ProductListComponent);
+      await fixture.whenStable();
+
+      fixture.componentInstance.deleteProduct(sampleProducts[0]);
+
+      expect(mock.deleteProduct).toHaveBeenCalledWith(1);
+      expect(fixture.componentInstance.errorMessage())
+        .toBe('Delete rejected');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('should prevent customers from adding out-of-stock products to cart', async () => {
+    const fixture = TestBed.createComponent(ProductListComponent);
+    await fixture.whenStable();
+
+    const auth = TestBed.inject(AuthService);
+    vi.spyOn(auth, 'hasRole').mockImplementation(
+      role => role === 'Customer'
+    );
+
+    const cart = TestBed.inject(CartService);
+    const addItemSpy = vi.spyOn(cart, 'addItem');
+
+    fixture.componentInstance.addToCart(sampleProducts[1]);
+
+    expect(addItemSpy).not.toHaveBeenCalled();
+  });});

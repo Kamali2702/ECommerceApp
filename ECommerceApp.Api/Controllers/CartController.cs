@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using ECommerceApp.Api.DTOs;
 using ECommerceApp.Api.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -27,7 +27,7 @@ public class CartController : ControllerBase
         }
         catch (ArgumentException ex)
         {
-            return Unauthorized(new { message = ex.Message });
+            return BadRequest(new { message = ex.Message });
         }
     }
 

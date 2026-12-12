@@ -3,6 +3,7 @@ using System.Text;
 using ECommerceApp.Api.Data;
 using ECommerceApp.Api.Interfaces;
 using ECommerceApp.Api.Models;
+using ECommerceApp.Api.Middleware;
 using ECommerceApp.Api.Repositories;
 using ECommerceApp.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -130,8 +131,9 @@ if (!EF.IsDesignTime && app.Environment.IsDevelopment())
 }
 
 app.UseCors("AllowAngularDev");
+app.UseMiddleware<GlobalExceptionMiddleware>();
 
-if (!app.Environment.IsDevelopment())
+if (!app.Environment.IsDevelopment() && !app.Environment.IsEnvironment("Testing"))
 {
     app.UseHttpsRedirection();
 }
@@ -142,3 +144,6 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+
+public partial class Program { }

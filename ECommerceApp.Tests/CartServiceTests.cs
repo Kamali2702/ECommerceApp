@@ -5,6 +5,7 @@ using ECommerceApp.Api.Repositories;
 using ECommerceApp.Api.Services;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace ECommerceApp.Tests;
 
@@ -100,7 +101,9 @@ public class CartServiceTests
 
     private static CartService CreateService(ECommerceDbContext context)
     {
-        return new CartService(new CartRepository(context));
+        return new CartService(
+            new CartRepository(context),
+            NullLogger<CartService>.Instance);
     }
 
     [Fact]

@@ -108,7 +108,7 @@ public class DashboardServiceTests
         await using (database.Connection)
         await using (database.Context)
         {
-            var service = new DashboardService(database.Context);
+            var service = new DashboardService(database.Context, Microsoft.Extensions.Logging.Abstractions.NullLogger<DashboardService>.Instance);
 
             var result = await service.GetSummaryAsync();
 
@@ -128,7 +128,7 @@ public class DashboardServiceTests
         await using (database.Connection)
         await using (database.Context)
         {
-            var service = new DashboardService(database.Context);
+            var service = new DashboardService(database.Context, Microsoft.Extensions.Logging.Abstractions.NullLogger<DashboardService>.Instance);
 
             var result = await service.GetSummaryAsync();
 
@@ -154,7 +154,7 @@ public class DashboardServiceTests
         await using (database.Connection)
         await using (database.Context)
         {
-            var service = new DashboardService(database.Context);
+            var service = new DashboardService(database.Context, Microsoft.Extensions.Logging.Abstractions.NullLogger<DashboardService>.Instance);
 
             var result = await service.GetSummaryAsync();
 

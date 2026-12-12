@@ -6,6 +6,7 @@ using ECommerceApp.Api.Repositories;
 using ECommerceApp.Api.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace ECommerceApp.Tests;
 
@@ -34,7 +35,7 @@ public class AuthServiceTests
         var passwordHasher = new PasswordHasher<User>();
         var jwtTokenService = new FakeJwtTokenService();
 
-        return new AuthService(repository, passwordHasher, jwtTokenService);
+        return new AuthService(repository, passwordHasher, jwtTokenService, NullLogger<AuthService>.Instance);
     }
 
     [Fact]
@@ -274,5 +275,66 @@ public class AuthServiceTests
                 Email = "inactive@example.com",
                 Password = "SecurePass123!"
             }));
+    }
+
+    [Fact]
+    public async Task LoginAsync_PersistsPasswordHashUpgrade_WhenLegacyHashNeedsRehash()
+    {
+        const string databaseName = nameof(LoginAsync_PersistsPasswordHashUpgrade_WhenLegacyHashNeedsRehash);
+        const string password = "SecurePass123!";
+        const string email = "legacy@example.com";
+
+        await using (var seedContext = CreateContext(databaseName))
+        {
+            var user = new User
+            {
+                Email = email,
+                NormalizedEmail = email.ToUpperInvariant(),
+                Role = "Customer",
+                IsActive = true
+            };
+
+            var legacyHasher = new PasswordHasher<User>(
+                Microsoft.Extensions.Options.Options.Create(
+                    new PasswordHasherOptions
+                    {
+                        CompatibilityMode = PasswordHasherCompatibilityMode.IdentityV2
+                    }));
+
+            user.PasswordHash = legacyHasher.HashPassword(user, password);
+            seedContext.Users.Add(user);
+            await seedContext.SaveChangesAsync();
+        }
+
+        await using (var loginContext = CreateContext(databaseName))
+        {
+            var oldHash = await loginContext.Users
+                .Select(user => user.PasswordHash)
+                .SingleAsync();
+
+            var service = CreateService(loginContext);
+
+            var result = await service.LoginAsync(new LoginRequestDto
+            {
+                Email = email,
+                Password = password
+            });
+
+            Assert.Equal("test-token", result.AccessToken);
+            Assert.NotEqual(oldHash, loginContext.Users.Single().PasswordHash);
+        }
+
+        await using (var verificationContext = CreateContext(databaseName))
+        {
+            var savedUser = await verificationContext.Users.SingleAsync();
+            var currentHasher = new PasswordHasher<User>();
+
+            Assert.Equal(
+                PasswordVerificationResult.Success,
+                currentHasher.VerifyHashedPassword(
+                    savedUser,
+                    savedUser.PasswordHash,
+                    password));
+        }
     }
 }

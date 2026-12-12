@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using ECommerceApp.Api.Data;
 using ECommerceApp.Api.DTOs;
 using ECommerceApp.Api.Interfaces;
@@ -8,16 +9,22 @@ namespace ECommerceApp.Api.Services;
 public class DashboardService : IDashboardService
 {
     private readonly ECommerceDbContext _context;
+    private readonly ILogger<DashboardService> _logger;
 
-    public DashboardService(ECommerceDbContext context)
+    public DashboardService(
+        ECommerceDbContext context,
+        ILogger<DashboardService> logger)
     {
         _context = context;
+        _logger = logger;
     }
 
     public async Task<DashboardSummaryDto> GetSummaryAsync(
         CancellationToken cancellationToken = default)
     {
-        var inventoryQuery = _context.Inventories
+                var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+        _logger.LogDebug("Generating admin dashboard summary.");
+var inventoryQuery = _context.Inventories
             .AsNoTracking()
             .Where(inventory => inventory.Product != null);
 
@@ -80,6 +87,9 @@ public class DashboardService : IDashboardService
                 ReorderLevel = inventory.ReorderLevel
             })
             .ToListAsync(cancellationToken);
+
+        stopwatch.Stop();
+        _logger.LogInformation("Dashboard summary generated in {ElapsedMilliseconds} ms. Products: {TotalProducts}, LowStock: {LowStockProducts}, OutOfStock: {OutOfStockProducts}.", stopwatch.ElapsedMilliseconds, totalProducts, lowStockProducts, outOfStockProducts);
 
         return new DashboardSummaryDto
         {

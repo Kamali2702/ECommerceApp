@@ -1,4 +1,4 @@
-﻿using ECommerceApp.Api.Data;
+using ECommerceApp.Api.Data;
 using ECommerceApp.Api.DTOs;
 using ECommerceApp.Api.Repositories;
 using ECommerceApp.Api.Models;
@@ -193,4 +193,3 @@ public class ProductRepositorySearchTests
         }
     }
 }
-

@@ -50,6 +50,10 @@ public class CategoriesController : ControllerBase
         }
         catch (ArgumentException ex)
         {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
             return Conflict(new { message = ex.Message });
         }
     }
@@ -67,6 +71,10 @@ public class CategoriesController : ControllerBase
             return updated is null ? NotFound() : Ok(updated);
         }
         catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
         {
             return Conflict(new { message = ex.Message });
         }

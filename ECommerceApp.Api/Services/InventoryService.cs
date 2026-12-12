@@ -1,4 +1,4 @@
-using ECommerceApp.Api.Data;
+﻿using ECommerceApp.Api.Data;
 using ECommerceApp.Api.DTOs;
 using ECommerceApp.Api.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -8,32 +8,42 @@ namespace ECommerceApp.Api.Services;
 public class InventoryService : IInventoryService
 {
     private readonly ECommerceDbContext _context;
+    private readonly ILogger<InventoryService> _logger;
 
-    public InventoryService(ECommerceDbContext context)
+    public InventoryService(
+        ECommerceDbContext context,
+        ILogger<InventoryService> logger)
     {
         _context = context;
+        _logger = logger;
     }
 
     public async Task<IReadOnlyList<InventoryDto>> GetAllInventoryAsync(
         CancellationToken cancellationToken = default)
     {
-        return await _context.Inventories
+        var inventory = await _context.Inventories
             .AsNoTracking()
-            .Include(inventory => inventory.Product)
+            .Include(item => item.Product)
                 .ThenInclude(product => product!.Category)
-            .OrderBy(inventory => inventory.Product!.ProductName)
-            .Select(inventory => new InventoryDto
+            .OrderBy(item => item.Product!.ProductName)
+            .Select(item => new InventoryDto
             {
-                ProductId = inventory.ProductId,
-                ProductName = inventory.Product!.ProductName,
-                CategoryName = inventory.Product.Category!.CategoryName,
-                Price = inventory.Product.Price,
-                AvailableStock = inventory.AvailableStock,
-                ReorderLevel = inventory.ReorderLevel,
-                IsLowStock = inventory.AvailableStock <= inventory.ReorderLevel,
-                LastUpdatedAt = inventory.LastUpdatedAt
+                ProductId = item.ProductId,
+                ProductName = item.Product!.ProductName,
+                CategoryName = item.Product.Category!.CategoryName,
+                Price = item.Product.Price,
+                AvailableStock = item.AvailableStock,
+                ReorderLevel = item.ReorderLevel,
+                IsLowStock = item.AvailableStock <= item.ReorderLevel,
+                LastUpdatedAt = item.LastUpdatedAt
             })
             .ToListAsync(cancellationToken);
+
+        _logger.LogDebug(
+            "Retrieved inventory records. RecordCount {RecordCount}",
+            inventory.Count);
+
+        return inventory;
     }
 
     public async Task<InventoryDto?> GetInventoryByProductIdAsync(
@@ -43,21 +53,28 @@ public class InventoryService : IInventoryService
         if (productId <= 0)
             throw new ArgumentException("Invalid product ID.", nameof(productId));
 
-        return await _context.Inventories
+        var inventory = await _context.Inventories
             .AsNoTracking()
-            .Where(inventory => inventory.ProductId == productId)
-            .Select(inventory => new InventoryDto
+            .Where(item => item.ProductId == productId)
+            .Select(item => new InventoryDto
             {
-                ProductId = inventory.ProductId,
-                ProductName = inventory.Product!.ProductName,
-                CategoryName = inventory.Product.Category!.CategoryName,
-                Price = inventory.Product.Price,
-                AvailableStock = inventory.AvailableStock,
-                ReorderLevel = inventory.ReorderLevel,
-                IsLowStock = inventory.AvailableStock <= inventory.ReorderLevel,
-                LastUpdatedAt = inventory.LastUpdatedAt
+                ProductId = item.ProductId,
+                ProductName = item.Product!.ProductName,
+                CategoryName = item.Product.Category!.CategoryName,
+                Price = item.Product.Price,
+                AvailableStock = item.AvailableStock,
+                ReorderLevel = item.ReorderLevel,
+                IsLowStock = item.AvailableStock <= item.ReorderLevel,
+                LastUpdatedAt = item.LastUpdatedAt
             })
             .FirstOrDefaultAsync(cancellationToken);
+
+        _logger.LogDebug(
+            "Inventory lookup completed. ProductId {ProductId}, Found {Found}",
+            productId,
+            inventory is not null);
+
+        return inventory;
     }
 
     public async Task<InventoryDto> AdjustStockAsync(
@@ -101,8 +118,15 @@ public class InventoryService : IInventoryService
                     cancellationToken);
 
             if (inventory is null || inventory.Product is null)
-                throw new KeyNotFoundException("Inventory was not found.");
+            {
+                _logger.LogWarning(
+                    "Stock adjustment rejected because inventory was not found. ProductId {ProductId}",
+                    productId);
 
+                throw new KeyNotFoundException("Inventory was not found.");
+            }
+
+            var previousStock = inventory.AvailableStock;
             int newStock;
 
             if (adjustmentType == "Increase")
@@ -127,6 +151,14 @@ public class InventoryService : IInventoryService
 
             await _context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
+
+            _logger.LogInformation(
+                "Inventory stock adjusted. ProductId {ProductId}, AdjustmentType {AdjustmentType}, PreviousStock {PreviousStock}, NewStock {NewStock}, Reason {Reason}",
+                productId,
+                adjustmentType,
+                previousStock,
+                newStock,
+                request.Reason.Trim());
 
             return (await GetInventoryByProductIdAsync(
                 productId, cancellationToken))!;

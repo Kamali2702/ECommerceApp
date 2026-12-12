@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using ECommerceApp.Api.DTOs;
 using ECommerceApp.Api.Interfaces;
 using ECommerceApp.Api.Models;
@@ -7,15 +8,20 @@ namespace ECommerceApp.Api.Services;
 public class ProductService : IProductService
 {
     private readonly IProductRepository _productRepository;
+    private readonly ILogger<ProductService> _logger;
 
-    public ProductService(IProductRepository productRepository)
+    public ProductService(
+        IProductRepository productRepository,
+        ILogger<ProductService> logger)
     {
         _productRepository = productRepository;
+        _logger = logger;
     }
 
     public async Task<IReadOnlyList<ProductDto>> GetAllProductsAsync(CancellationToken cancellationToken = default)
     {
         var products = await _productRepository.GetAllWithCategoriesAsync(cancellationToken);
+        _logger.LogDebug("Retrieved {ProductCount} products.", products.Count);
         return products.Select(MapToDto).ToList();
     }
 
@@ -57,6 +63,7 @@ public class ProductService : IProductService
         request.SortBy = sortBy;
         request.SortDirection = sortDirection;
 
+        _logger.LogDebug("Searching products. Page: {PageNumber}, PageSize: {PageSize}, CategoryId: {CategoryId}.", request.PageNumber, request.PageSize, request.CategoryId);
         var result = await _productRepository.SearchAsync(request, cancellationToken);
 
         return new PagedResponse<ProductDto>
@@ -154,6 +161,7 @@ public class ProductService : IProductService
         }
 
         await _productRepository.UpdateAsync(product, cancellationToken);
+        _logger.LogInformation("Product {ProductId} updated.", productId);
 
         return await GetProductByIdAsync(productId, cancellationToken);
     }

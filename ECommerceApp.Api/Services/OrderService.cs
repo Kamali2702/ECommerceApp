@@ -1,4 +1,4 @@
-using ECommerceApp.Api.Data;
+﻿using ECommerceApp.Api.Data;
 using ECommerceApp.Api.DTOs;
 using ECommerceApp.Api.Interfaces;
 using ECommerceApp.Api.Models;
@@ -10,13 +10,16 @@ public class OrderService : IOrderService
 {
     private readonly ECommerceDbContext _context;
     private readonly IPaymentSimulator _paymentSimulator;
+    private readonly ILogger<OrderService> _logger;
 
     public OrderService(
         ECommerceDbContext context,
-        IPaymentSimulator paymentSimulator)
+        IPaymentSimulator paymentSimulator,
+        ILogger<OrderService> logger)
     {
         _context = context;
         _paymentSimulator = paymentSimulator;
+        _logger = logger;
     }
 
     public async Task<OrderDto> CheckoutAsync(
@@ -116,14 +119,12 @@ public class OrderService : IOrderService
 
                 inventory.AvailableStock -= item.Quantity;
                 inventory.LastUpdatedAt = DateTime.UtcNow;
-
                 item.Product.StockQuantity = inventory.AvailableStock;
             }
 
             _context.CartItems.RemoveRange(cart.Items);
             cart.UpdatedAt = DateTime.UtcNow;
 
-            // Persist changes inside the transaction before payment simulation.
             await _context.SaveChangesAsync(cancellationToken);
 
             if (paymentMethod == "SimulatedOnline")
@@ -132,8 +133,14 @@ public class OrderService : IOrderService
                     totalAmount, cancellationToken);
 
                 if (!result.Success)
+                {
+                    _logger.LogWarning(
+                        "Payment simulation failed during checkout for UserId {UserId}. Transaction will be rolled back.",
+                        userId);
+
                     throw new InvalidOperationException(
                         "Payment simulation failed. Your order was not placed.");
+                }
 
                 payment.PaymentStatus = "Successful";
                 payment.TransactionReference = result.TransactionReference;
@@ -144,6 +151,14 @@ public class OrderService : IOrderService
             }
 
             await transaction.CommitAsync(cancellationToken);
+
+            _logger.LogInformation(
+                "Checkout completed. OrderId: {OrderId}, UserId: {UserId}, PaymentMethod: {PaymentMethod}, TotalAmount: {TotalAmount}",
+                order.OrderId,
+                userId,
+                paymentMethod,
+                totalAmount);
+
             return MapToDto(order);
         }
         catch
@@ -213,11 +228,11 @@ public class OrderService : IOrderService
             .FirstOrDefaultAsync(cancellationToken);
 
         if (order is null)
-            throw new KeyNotFoundException(
-                "Order was not found.");
+            throw new KeyNotFoundException("Order was not found.");
 
         return MapToDto(order);
     }
+
     public async Task<OrderDto> CancelOrderAsync(
         int userId,
         int orderId,
@@ -287,6 +302,11 @@ public class OrderService : IOrderService
             await _context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
+            _logger.LogInformation(
+                "Order cancelled and inventory restored. OrderId: {OrderId}, UserId: {UserId}",
+                orderId,
+                userId);
+
             return MapToDto(order);
         }
         catch
@@ -295,6 +315,7 @@ public class OrderService : IOrderService
             throw;
         }
     }
+
     public async Task<OrderDto> UpdateOrderStatusAsync(
         int orderId,
         string status,
@@ -323,20 +344,29 @@ public class OrderService : IOrderService
         if (order is null)
             throw new KeyNotFoundException("Order was not found.");
 
+        var previousStatus = order.OrderStatus;
+
         var validTransition =
-            (order.OrderStatus == "Paid" && status == "Shipped") ||
-            (order.OrderStatus == "Shipped" && status == "Delivered");
+            (previousStatus == "Paid" && status == "Shipped") ||
+            (previousStatus == "Shipped" && status == "Delivered");
 
         if (!validTransition)
             throw new InvalidOperationException(
-                $"Cannot change order status from {order.OrderStatus} to {status}.");
+                $"Cannot change order status from {previousStatus} to {status}.");
 
         order.OrderStatus = status;
 
         await _context.SaveChangesAsync(cancellationToken);
 
+        _logger.LogInformation(
+            "Order status updated. OrderId: {OrderId}, PreviousStatus: {PreviousStatus}, NewStatus: {NewStatus}",
+            orderId,
+            previousStatus,
+            status);
+
         return MapToDto(order);
     }
+
     private static OrderDto MapToDto(Order order)
     {
         return new OrderDto

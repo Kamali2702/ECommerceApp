@@ -5,6 +5,7 @@ using ECommerceApp.Api.Models;
 using ECommerceApp.Api.Services;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace ECommerceApp.Tests;
 
@@ -133,7 +134,8 @@ public class OrderServiceTests
     {
         return new OrderService(
             context,
-            new FakePaymentSimulator(paymentSuccess));
+            new FakePaymentSimulator(paymentSuccess),
+            NullLogger<OrderService>.Instance);
     }
 
     [Fact]
