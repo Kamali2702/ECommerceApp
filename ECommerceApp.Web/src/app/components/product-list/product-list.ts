@@ -1,4 +1,4 @@
-﻿import { CommonModule } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import {
   Component,
   DestroyRef,
@@ -129,6 +129,20 @@ export class ProductListComponent implements OnInit {
   }
 
   applyFilters(): void {
+    const min = this.minPrice();
+    const max = this.maxPrice();
+
+    if ((min !== null && (!Number.isFinite(min) || min < 0)) ||
+        (max !== null && (!Number.isFinite(max) || max < 0))) {
+      this.errorMessage.set('Prices cannot be negative or invalid.');
+      return;
+    }
+
+    if (min !== null && max !== null && min > max) {
+      this.errorMessage.set('Minimum price cannot exceed maximum price.');
+      return;
+    }
+
     this.pageNumber.set(1);
     this.loadProducts();
   }

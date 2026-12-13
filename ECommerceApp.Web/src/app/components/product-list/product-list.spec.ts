@@ -198,6 +198,38 @@ describe('ProductListComponent', () => {
     );
   });
 
+  it('should reject invalid price ranges without calling the API', async () => {
+    const fixture = TestBed.createComponent(ProductListComponent);
+    await fixture.whenStable();
+
+    const component = fixture.componentInstance;
+    const initialCalls = mock.searchProducts.mock.calls.length;
+
+    component.minPrice.set(5000);
+    component.maxPrice.set(1000);
+    component.applyFilters();
+
+    expect(component.errorMessage()).toBe(
+      'Minimum price cannot exceed maximum price.'
+    );
+    expect(mock.searchProducts).toHaveBeenCalledTimes(initialCalls);
+  });
+
+  it('should reject negative prices without calling the API', async () => {
+    const fixture = TestBed.createComponent(ProductListComponent);
+    await fixture.whenStable();
+
+    const component = fixture.componentInstance;
+    const initialCalls = mock.searchProducts.mock.calls.length;
+
+    component.minPrice.set(-100);
+    component.applyFilters();
+
+    expect(component.errorMessage()).toBe(
+      'Prices cannot be negative or invalid.'
+    );
+    expect(mock.searchProducts).toHaveBeenCalledTimes(initialCalls);
+  });
   it('should change sorting and reject invalid sorting values', async () => {
     const fixture = TestBed.createComponent(ProductListComponent);
     await fixture.whenStable();

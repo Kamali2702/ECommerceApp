@@ -1,4 +1,4 @@
-﻿<section class="catalog-section">
+<section class="catalog-section">
   <div class="catalog-header">
     <div>
       <h1>Product Catalog</h1>
@@ -25,42 +25,51 @@
   </div>
 
   <div class="catalog-filters">
-    <label for="filter-category">Category</label>
-    <select id="filter-category"
-      [ngModel]="filterCategoryId()"
-      (ngModelChange)="filterCategoryId.set(+$event); applyFilters()">
-      <option [ngValue]="0">All categories</option>
-      @for (category of categories(); track category.categoryId) {
-        <option [ngValue]="category.categoryId">{{ category.categoryName }}</option>
-      }
-    </select>
+    <div class="filter-field">
+      <label for="filter-category">Category</label>
+      <select id="filter-category"
+        [ngModel]="filterCategoryId()"
+        (ngModelChange)="filterCategoryId.set(+$event); applyFilters()">
+        <option [ngValue]="0">All categories</option>
+        @for (category of categories(); track category.categoryId) {
+          <option [ngValue]="category.categoryId">{{ category.categoryName }}</option>
+        }
+      </select>
+    </div>
 
-    <label for="min-price">Minimum price</label>
-    <input id="min-price" type="number" min="0" placeholder="Min"
-      [ngModel]="minPrice()"
-      (ngModelChange)="minPrice.set($event === null || $event === '' ? null : +$event); applyFilters()" />
+    <div class="filter-field">
+      <label for="min-price">Minimum price</label>
+      <input id="min-price" type="number" min="0" placeholder="Min"
+        [ngModel]="minPrice()"
+        (ngModelChange)="minPrice.set($event === null || $event === '' ? null : +$event); applyFilters()" />
+    </div>
 
-    <label for="max-price">Maximum price</label>
-    <input id="max-price" type="number" min="0" placeholder="Max"
-      [ngModel]="maxPrice()"
-      (ngModelChange)="maxPrice.set($event === null || $event === '' ? null : +$event); applyFilters()" />
+    <div class="filter-field">
+      <label for="max-price">Maximum price</label>
+      <input id="max-price" type="number" min="0" placeholder="Max"
+        [ngModel]="maxPrice()"
+        (ngModelChange)="maxPrice.set($event === null || $event === '' ? null : +$event); applyFilters()" />
+    </div>
 
-    <label for="sort-by">Sort by</label>
-    <select id="sort-by" [ngModel]="sortBy()"
-      (ngModelChange)="changeSort($event)">
-      <option value="name">Product name</option>
-      <option value="price">Price</option>
-      <option value="newest">Newest</option>
-    </select>
+    <div class="filter-field">
+      <label for="sort-by">Sort by</label>
+      <select id="sort-by" [ngModel]="sortBy()"
+        (ngModelChange)="changeSort($event)">
+        <option value="name">Product name</option>
+        <option value="price">Price</option>
+        <option value="newest">Newest</option>
+      </select>
+    </div>
 
-    <label for="sort-direction">Direction</label>
-    <select id="sort-direction" [ngModel]="sortDirection()"
-      (ngModelChange)="changeSortDirection($event)">
-      <option value="asc">Ascending</option>
-      <option value="desc">Descending</option>
-    </select>
+    <div class="filter-field">
+      <label for="sort-direction">Direction</label>
+      <select id="sort-direction" [ngModel]="sortDirection()"
+        (ngModelChange)="changeSortDirection($event)">
+        <option value="asc">Ascending</option>
+        <option value="desc">Descending</option>
+      </select>
+    </div>
   </div>
-
   <app-shared-message [message]="successMessage() ?? ''" type="success" />
   <app-shared-message [message]="errorMessage() ?? ''" type="error" />
 

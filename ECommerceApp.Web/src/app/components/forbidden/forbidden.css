@@ -6,3 +6,17 @@
 a {
   color: #2457c5;
 }
+
+/* Responsive access-denied page */
+.forbidden {
+  width: min(100% - 2rem, 560px);
+  margin: clamp(2rem, 8vh, 4.375rem) auto;
+  padding: 1.5rem;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .forbidden {
+    padding: 1rem;
+  }
+}
